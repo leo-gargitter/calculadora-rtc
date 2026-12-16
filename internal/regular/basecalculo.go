@@ -935,7 +935,7 @@ func (s *Servico) processarBaseUnificadaNfse(corpo []byte) (regime.Resultado, er
 	}
 
 	var baseSNExata *tributo.Decimal
-	if !opSN.baseSNInaplicavel() && regAp != nil && regAp.isCalculaBaseSN() {
+	if !opSN.baseSNInaplicavel() && regAp != nil {
 		var base tributo.Decimal
 		if situacao == situacaoLocacao {
 			vTotOper, _ := parseTextoOpcional(loc.VTotOper, "vTotOper")
@@ -945,7 +945,7 @@ func (s *Servico) processarBaseUnificadaNfse(corpo []byte) (regime.Resultado, er
 			base = vServ.Subtrair(vDescIncond)
 		}
 		base = base.Subtrair(vCalcAjuste)
-		if situacao == situacaoSalaoParceiro {
+		if situacao == situacaoSalaoParceiro && regAp.isCalculaBaseSN() {
 			base = base.Subtrair(somaProfissional)
 		}
 		baseSNExata = &base

@@ -2974,6 +2974,13 @@
     "resposta": {"baseRG": 461.35, "baseSN": 465.00, "avisos": [], "erros": []}
   },
   {
+    "nome": "base_unificada_nfse_salao_reg_ap3_doc9",
+    "caminho": "/api/calculadora/base-calculo/base-calculo-unificada-nfse",
+    "operacao": "calcularBaseUnificadaNfse",
+    "requisicao": {"anoFatoGerador": 2026, "opSimpNac": "3", "situacao": "salaoParceiro", "regApIBSCBSSN": "3", "documentos": [{"tpAjusteBC": "9", "vAjusteAplic": "3"}], "vServ": "100", "vDescIncond": "5", "vISSQN": "5", "vPIS": "5", "vCOFINS": "5"},
+    "resposta": {"baseRG": 80.00, "baseSN": 95.00, "avisos": [], "erros": []}
+  },
+  {
     "nome": "base_unificada_nfse_base_negativa",
     "caminho": "/api/calculadora/base-calculo/base-calculo-unificada-nfse",
     "operacao": "calcularBaseUnificadaNfse",

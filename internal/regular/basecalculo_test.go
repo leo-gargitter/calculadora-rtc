@@ -225,9 +225,19 @@ func TestBaseUnificadaNfseCenarios(t *testing.T) {
 			`{"baseRG":90.00,"baseSN":90.00,"avisos":[],"erros":[]}`,
 		},
 		{
-			"optante_reg_ap3_sem_base_sn",
+			"optante_reg_ap3_calcula_base_sn",
 			`{"anoFatoGerador":2026,"opSimpNac":"3","situacao":"comum","regApIBSCBSSN":"3","vServ":"500","vDescIncond":"20","vISSQN":"15","vPIS":"0.65","vCOFINS":"3.00"}`,
-			`{"baseRG":461.35,"baseSN":null,"avisos":[],"erros":[]}`,
+			`{"baseRG":461.35,"baseSN":480.00,"avisos":[],"erros":[]}`,
+		},
+		{
+			"salao_parceiro_reg_ap3_calcula_base_sn",
+			`{"anoFatoGerador":2026,"opSimpNac":"3","situacao":"salaoParceiro","regApIBSCBSSN":"3","vServ":"100","vDescIncond":"5","vISSQN":"5","vPIS":"5","vCOFINS":"5"}`,
+			`{"baseRG":80.00,"baseSN":95.00,"avisos":[],"erros":[]}`,
+		},
+		{
+			"salao_parceiro_reg_ap3_doc9_nao_deduz_sn",
+			`{"anoFatoGerador":2026,"opSimpNac":"3","situacao":"salaoParceiro","regApIBSCBSSN":"3","documentos":[{"tpAjusteBC":"102","vAjusteAplic":"5"},{"tpAjusteBC":"9","vAjusteAplic":"3"}],"vServ":"100","vDescIncond":"5","vISSQN":"5","vPIS":"5","vCOFINS":"5"}`,
+			`{"baseRG":75.00,"baseSN":90.00,"avisos":[],"erros":[]}`,
 		},
 	}
 	for _, caso := range casos {
