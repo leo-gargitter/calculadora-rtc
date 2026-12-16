@@ -7,14 +7,30 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/leo-gargitter/calculadora-rtc/internal/catalogo"
 	"github.com/leo-gargitter/calculadora-rtc/internal/plataforma/aplicacao"
+	"github.com/leo-gargitter/calculadora-rtc/internal/regular"
 )
 
 func main() {
 	ctx, cancelar := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancelar()
 
-	if err := aplicacao.Executar(ctx, aplicacao.Opcoes{Servico: "rtc-regular"}); err != nil {
+	cat, err := catalogo.Abrir(ctx)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "rtc-regular: catálogo:", err)
+		os.Exit(1)
+	}
+	defer cat.Close()
+	info := cat.Info()
+
+	if err := aplicacao.Executar(ctx, aplicacao.Opcoes{
+		Servico:           "rtc-regular",
+		Regular:           regular.NovoServico(cat),
+		CatalogoVersao:    info.Versao,
+		CatalogoDescricao: info.Descricao,
+		CatalogoData:      info.Data,
+	}); err != nil {
 		fmt.Fprintln(os.Stderr, "rtc-regular:", err)
 		os.Exit(1)
 	}

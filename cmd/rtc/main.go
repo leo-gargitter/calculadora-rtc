@@ -9,6 +9,7 @@ import (
 
 	"github.com/leo-gargitter/calculadora-rtc/internal/catalogo"
 	"github.com/leo-gargitter/calculadora-rtc/internal/plataforma/aplicacao"
+	"github.com/leo-gargitter/calculadora-rtc/internal/regular"
 	"github.com/leo-gargitter/calculadora-rtc/internal/simples"
 )
 
@@ -26,6 +27,7 @@ func main() {
 
 	if err := aplicacao.Executar(ctx, aplicacao.Opcoes{
 		Servico:           "rtc",
+		Regular:           regular.NovoServico(cat),
 		Simples:           simples.NovoServico(cat),
 		CatalogoVersao:    info.Versao,
 		CatalogoDescricao: info.Descricao,
