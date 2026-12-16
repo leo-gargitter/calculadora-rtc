@@ -1,0 +1,12 @@
+calculadora-rtc (Go)
+
+Este projeto é um trabalho derivado das calculadoras públicas da Receita Federal do Brasil:
+
+- ReceitaFederal/calculadora-rtc — Copyright (c) 2026 Receita Federal do Brasil — MIT License
+  https://github.com/ReceitaFederal/calculadora-rtc
+- ReceitaFederal/calculadora-simples — Copyright (c) 2026 Receita Federal do Brasil — MIT License
+  https://github.com/ReceitaFederal/calculadora-simples
+
+A licença MIT original (com o copyright acima) se aplica a este trabalho derivado.
+O banco de catálogo embutido (`calculadora-pro.db`) é redistribuído a partir dos repositórios oficiais,
+com origem e hash registrados em `internal/catalogo/ORIGEM.md`.

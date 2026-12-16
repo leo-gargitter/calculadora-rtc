@@ -1,6 +1,6 @@
 # Proposta de arquitetura — Calculadora RTC em Go (monólito modular)
 
-Status: **proposta para aprovação** (15/12/2026). Nada de código ainda.
+Status: **aprovada em 15/12/2026** (inclui os 10 adendos da seção 12). Plano de execução em `PLANO.md` e marcos em `NEXT.md`.
 
 ## 1. O que temos hoje (medido nos repos oficiais)
 
