@@ -117,3 +117,35 @@ func TestConsultasSimplesNacional(t *testing.T) {
 		t.Fatalf("classificação 000001 não deveria estar sem implementação: %v %v", naoImpl, err)
 	}
 }
+
+func TestVinculosAtividadesETiposDFe(t *testing.T) {
+	ctx := context.Background()
+	cat := abrirCatalogoSimplesTeste(t)
+
+	total55, err := cat.ContarTiposDfePorTipo(ctx, 55)
+	if err != nil || total55 == 0 {
+		t.Fatalf("tpDoc 55 deveria existir: total=%d err=%v", total55, err)
+	}
+	total99, err := cat.ContarTiposDfePorTipo(ctx, 99)
+	if err != nil || total99 != 0 {
+		t.Fatalf("tpDoc 99 não deveria existir: total=%d err=%v", total99, err)
+	}
+
+	vinculos, err := cat.ListarVinculosTpDocVigentes(ctx, "2027-01-01")
+	if err != nil || len(vinculos) == 0 {
+		t.Fatalf("vínculos de atividades: len=%d err=%v", len(vinculos), err)
+	}
+	atv09, err := cat.ConsultarAtividadeSimplesNacional(ctx, "09", "2027-01-01")
+	if err != nil {
+		t.Fatalf("atividade 09: %v", err)
+	}
+	tipos09 := make([]int, 0)
+	for _, vinculo := range vinculos {
+		if vinculo.AtividadeID == atv09.ID {
+			tipos09 = append(tipos09, vinculo.TpDoc)
+		}
+	}
+	if len(tipos09) != 1 || tipos09[0] != 91 {
+		t.Fatalf("vínculos da atividade 09 inesperados: %v", tipos09)
+	}
+}

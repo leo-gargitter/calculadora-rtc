@@ -30,6 +30,9 @@ func TestCarregarPadroes(t *testing.T) {
 	if cfg.OTLPEndpoint != "" || cfg.OTLPServiceName != "rtc" {
 		t.Fatalf("otel inesperado: %+v", cfg)
 	}
+	if cfg.VersaoURL != versaoURLPadrao {
+		t.Fatalf("versao url=%q", cfg.VersaoURL)
+	}
 }
 
 func TestCarregarSobrescritas(t *testing.T) {
@@ -45,6 +48,7 @@ func TestCarregarSobrescritas(t *testing.T) {
 		"RTC_SHUTDOWN_TIMEOUT":        "6s",
 		"OTEL_EXPORTER_OTLP_ENDPOINT": "http://collector:4318",
 		"OTEL_SERVICE_NAME":           "rtc-custom",
+		"VERSAO_URL":                  "http://online.exemplo/versao",
 	}
 	cfg, err := carregar("rtc-regular", ambienteFalso(env))
 	if err != nil {
@@ -63,6 +67,9 @@ func TestCarregarSobrescritas(t *testing.T) {
 	}
 	if cfg.OTLPEndpoint != "http://collector:4318" || cfg.OTLPServiceName != "rtc-custom" {
 		t.Fatalf("otel inesperado: %+v", cfg)
+	}
+	if cfg.VersaoURL != "http://online.exemplo/versao" {
+		t.Fatalf("versao url=%q", cfg.VersaoURL)
 	}
 }
 
