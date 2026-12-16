@@ -60,8 +60,8 @@ rota sem linha nesta matriz (regra criada no M4).
 | 52 | regular | GET /api/calculadora/dados-abertos/classificacoes-tributarias/nbs-aplicavel | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
 | 53 | regular | GET /api/calculadora/dados-abertos/classificacoes-tributarias/ncm-aplicavel | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
 | 54 | simples | GET /api/versao | ReceitaFederal/calculadora-simples | — | pendente (M5+) |
-| 55 | simples | POST /api/calculadora/observabilidade/simples-nacional | ReceitaFederal/calculadora-simples | — | pendente (M5+) |
-| 56 | simples | POST /api/calculadora/observabilidade/simples-nacional/nao-assistido | ReceitaFederal/calculadora-simples | — | pendente (M5+) |
+| 55 | simples | POST /api/calculadora/observabilidade/simples-nacional | ReceitaFederal/calculadora-simples | `internal/simples/testdata/diferencial/casos.json` (clássico, Go × Java) | verde |
+| 56 | simples | POST /api/calculadora/observabilidade/simples-nacional/nao-assistido | ReceitaFederal/calculadora-simples | `internal/simples/testdata/diferencial/casos.json` (não assistido, Go × Java) | verde |
 | 57 | simples | GET /api/calculadora/observabilidade/simples-nacional/erros | ReceitaFederal/calculadora-simples | — | pendente (M5+) |
 | 58 | simples | GET /api/calculadora/simples-nacional/atividades | ReceitaFederal/calculadora-simples | — | pendente (M5+) |
 | 59 | simples | GET /api/calculadora/simples-nacional/atividades/{codigo} | ReceitaFederal/calculadora-simples | — | pendente (M5+) |

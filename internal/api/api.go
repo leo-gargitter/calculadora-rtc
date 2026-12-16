@@ -218,6 +218,24 @@ func falhaDe(err error, nome string) erros.Falha {
 	if errors.As(err, &pontFalha) && pontFalha != nil {
 		return *pontFalha
 	}
+	var estruturado interface {
+		StatusHTTP() int
+		CodigoErro() string
+		MensagemErro() string
+		DetalhesErro() []string
+	}
+	if errors.As(err, &estruturado) {
+		status := estruturado.StatusHTTP()
+		if status == 0 {
+			status = http.StatusInternalServerError
+		}
+		return erros.Falha{
+			Codigo:   estruturado.CodigoErro(),
+			Status:   status,
+			Mensagem: estruturado.MensagemErro(),
+			Detalhes: estruturado.DetalhesErro(),
+		}
+	}
 	return erros.NovaFalha(prefisso(nome) + "-099")
 }
 

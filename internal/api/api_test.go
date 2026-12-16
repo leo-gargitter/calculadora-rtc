@@ -14,8 +14,10 @@ import (
 	"github.com/labstack/echo/v4"
 
 	"github.com/leo-gargitter/calculadora-rtc/internal/api/erros"
+	"github.com/leo-gargitter/calculadora-rtc/internal/catalogo"
 	"github.com/leo-gargitter/calculadora-rtc/internal/plataforma/middleware"
 	"github.com/leo-gargitter/calculadora-rtc/internal/regime"
+	"github.com/leo-gargitter/calculadora-rtc/internal/simples"
 )
 
 type regimeFake struct {
@@ -314,5 +316,48 @@ func TestParidadeOpenAPIExigeLinhaPorRota(t *testing.T) {
 		if !registradas[rota] {
 			t.Errorf("rota do openapi.yaml não registrada em internal/api: %s", rota)
 		}
+	}
+}
+
+func TestSimplesNacionalViaAPI(t *testing.T) {
+	cat, err := catalogo.AbrirComOpcoes(context.Background(), catalogo.Opcoes{DirCache: t.TempDir()})
+	if err != nil {
+		t.Fatalf("abrir catálogo: %v", err)
+	}
+	defer cat.Close()
+
+	e := echoTeste(Opcoes{Servico: "rtc-simples", Simples: simples.NovoServico(cat)})
+	corpo := `{"id":"api1","versao":"2","data":"2027-03-15","tpDoc":"55","CRT":"1","itens":[{"numero":1,"cAtivSN":"01","cClassTrib":"000001","baseCalculo":"1000.00","valorImpostoSeletivo":"0.00","pIBSSN":"0.0129","pCBSSN":"1.1612"}]}`
+	rec := requisitar(e, http.MethodPost, "/api/calculadora/observabilidade/simples-nacional", corpo)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), `"totalTributos":"11.74"`) {
+		t.Fatalf("resposta inesperada: %s", rec.Body.String())
+	}
+
+	rec = requisitar(e, http.MethodPost, "/api/calculadora/observabilidade/simples-nacional", "{")
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("json inválido status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	var resposta middleware.ErroResposta
+	if err := json.Unmarshal(rec.Body.Bytes(), &resposta); err != nil || resposta.Codigo != "HTTP-400" {
+		t.Fatalf("erro de corpo inválido inesperado: %+v err=%v", resposta, err)
+	}
+
+	rec = requisitar(e, http.MethodPost, "/api/calculadora/observabilidade/simples-nacional", `{"id":"api1","versao":"2","data":"2027-03-15","tpDoc":"55","CRT":"1","itens":[{"numero":1,"cAtivSN":"01","cClassTrib":"000001","baseCalculo":"10.00","valorImpostoSeletivo":"0.00"}]}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("item inválido deveria ser resposta de negócio: status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), `"INCONSISTENCIA_ENTRADA"`) {
+		t.Fatalf("estado inesperado: %s", rec.Body.String())
+	}
+
+	rec = requisitar(e, http.MethodPost, "/api/calculadora/observabilidade/simples-nacional/nao-assistido", `{"id":"n","versao":"3","data":"2027-03-15","tpDoc":"55","CRT":"1","itens":[{"numero":1,"cClassTrib":"000001","baseCalculo":"10.00","valorImpostoSeletivo":"0.00"}]}`)
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("erro global status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resposta); err != nil || resposta.Codigo != "SIMPLES-039" {
+		t.Fatalf("erro global inesperado: %+v err=%v", resposta, err)
 	}
 }

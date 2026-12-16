@@ -7,7 +7,7 @@ O loop contínuo pega o primeiro `[ ]` e enfileira no devloop; o marco só fecha
 - [x] M2 — internal/catalogo: banco oficial embutido (calculadora-pro.db, hash e origem), abertura mode=ro&immutable=1, checagem de schema/versão, consultas de classificação, NCM, NBS, alíquotas e domínios com testes
 - [x] M3 — internal/tributo: decimal com escala explícita, vigência por competência com relógio injetável, arredondamento TC 03/02 e 13/02, alíquotas CBS/IBS/IS e regras de redução do catálogo, testes de propriedade
 - [x] M4 — internal/regime (interface) + internal/api (rotas como os Java), openapi.yaml base, catálogo de erros REG-0xx/SIMPLES-0xx, headers X-Catalogo-Versao/X-Service-Version, docs/paridade.md inicial e teste de CI exigindo linha por rota
-- [ ] M5 — internal/simples: cálculo do Simples Nacional (anexos, repartição, IBS/CBS no Simples) + harness diferencial mínimo contra o Java
+- [x] M5 — internal/simples: cálculo do Simples Nacional (anexos, repartição, IBS/CBS no Simples) + harness diferencial mínimo contra o Java
 - [ ] M6 — internal/simples: atividade do Simples e demais rotas do serviço Java; matriz do Simples verde
 - [ ] M7 — internal/regular: cálculo de tributos (CBS/IBS/IS) e endpoints de cálculo; diferencial contra o Java
 - [ ] M8 — internal/regular: base de cálculo, ajustes, reduções e créditos; diferencial
