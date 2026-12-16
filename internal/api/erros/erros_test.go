@@ -14,7 +14,7 @@ func TestCatalogoEstavel(t *testing.T) {
 	}
 	visto := make(map[string]bool, len(descricoes))
 	for i, d := range descricoes {
-		if !strings.HasPrefix(d.Codigo, "REG-") && !strings.HasPrefix(d.Codigo, "SIMPLES-") {
+		if !strings.HasPrefix(d.Codigo, "REG-") && !strings.HasPrefix(d.Codigo, "SIMPLES-") && !strings.HasPrefix(d.Codigo, "CAL-") {
 			t.Fatalf("prefixo inválido: %q", d.Codigo)
 		}
 		if visto[d.Codigo] {

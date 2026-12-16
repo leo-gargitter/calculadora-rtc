@@ -2,7 +2,9 @@ package regular
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/leo-gargitter/calculadora-rtc/internal/regime"
@@ -47,7 +49,7 @@ func TestValidacaoCSTDivergenteSemNomenclatura(t *testing.T) {
 	exigirCodigoErro(t, corpo, "REG-006")
 }
 
-func TestValidacaoTributacaoRegularInformadaIndevidamente(t *testing.T) {
+func TestTributacaoRegularNaoExigidaIgnorada(t *testing.T) {
 	corpo := `{
 		"id":"trib-regular-indevido","versao":"1","dataHoraEmissao":"2026-01-01T09:50:05-03:00",
 		"municipio":4314902,"uf":"RS",
@@ -56,10 +58,12 @@ func TestValidacaoTributacaoRegularInformadaIndevidamente(t *testing.T) {
 			"tributacaoRegular":{"cst":"000","cClassTrib":"000001"}
 		}]
 	}`
-	exigirCodigoErro(t, corpo, "REG-022")
+	if _, err := executarOperacaoRegular(t, "calcularRegimeGeral", corpo); err != nil {
+		t.Fatalf("tributação regular não exigida deve ser ignorada: %v", err)
+	}
 }
 
-func TestValidacaoImpostoSeletivoInformadoIndevidamente(t *testing.T) {
+func TestImpostoSeletivoSemIncidenciaIgnorado(t *testing.T) {
 	corpo := `{
 		"id":"is-indevido","versao":"1","dhFatoGerador":"2027-01-01T00:00:00-03:00",
 		"municipio":4314902,"uf":"RS",
@@ -71,7 +75,13 @@ func TestValidacaoImpostoSeletivoInformadoIndevidamente(t *testing.T) {
 			"aliquotasNominais":{"cbs":"8.4","ibsEstadual":"0.1","ibsMunicipal":"0.1"}
 		}]
 	}`
-	exigirCodigoErro(t, corpo, "REG-014")
+	obtido, err := executarOperacaoRegular(t, "calcularRegimeGeral", corpo)
+	if err != nil {
+		t.Fatalf("grupo de IS sem incidência deve ser ignorado: %v", err)
+	}
+	if strings.Contains(obtido, `"IS"`) {
+		t.Fatalf("resposta não deve conter IS sem incidência: %s", obtido)
+	}
 }
 
 func TestValidacaoNomenclaturaObrigatoriaComTpDoc(t *testing.T) {
@@ -108,7 +118,7 @@ func TestValidacaoVinculoTributacaoRegularComTpDoc(t *testing.T) {
 	exigirCodigoErro(t, corpo, "REG-029")
 }
 
-func TestClassificacaoMonofasicaNaoBloqueadaPorAjuste(t *testing.T) {
+func TestClassificacaoMonofasicaRetornaCAL007(t *testing.T) {
 	corpo := `{
 		"id":"mono-combustivel","versao":"1","dhFatoGerador":"2027-01-01T00:00:00-03:00",
 		"municipio":4314902,"uf":"RS",
@@ -117,8 +127,100 @@ func TestClassificacaoMonofasicaNaoBloqueadaPorAjuste(t *testing.T) {
 			"quantidade":10
 		}]
 	}`
-	if _, err := executarOperacaoRegular(t, "calcularRegimeGeral", corpo); err != nil {
-		t.Fatalf("classificação monofásica não deve ser bloqueada pelo ajuste: %v", err)
+	e := erroRegular(t, corpo)
+	if e.Codigo != "CAL-007" || e.StatusHTTP() != 422 {
+		t.Fatalf("esperava CAL-007 com 422, obtido %s/%d: %s", e.Codigo, e.StatusHTTP(), e.Mensagem)
+	}
+	if e.Mensagem != "Classificação tributária em desenvolvimento" {
+		t.Fatalf("título inesperado: %s", e.Mensagem)
+	}
+	if len(e.Detalhes) == 0 || !strings.Contains(e.Detalhes[0], "620001") || !strings.Contains(e.Detalhes[0], "roadmap") {
+		t.Fatalf("detalhe inesperado: %v", e.Detalhes)
+	}
+}
+
+func TestObservabilidadeClassificacaoMonofasicaNaoImplementada(t *testing.T) {
+	corpo := `{
+		"id":"mono-obs","versao":"1","dhFatoGerador":"2026-01-01T23:59:59-03:00",
+		"municipio":4314902,"uf":"RS",
+		"itens":[{
+			"numero":1,"ncm":"29051100","cst":"620","cClassTrib":"620001","baseCalculo":200,
+			"quantidade":1,"unidade":"LT"
+		}]
+	}`
+	obtido, err := executarOperacaoRegular(t, "calcularObservabilidadeRegimeGeral", corpo)
+	if err != nil {
+		t.Fatalf("erro: %v", err)
+	}
+	var saida ObservabilidadeROCSaida
+	if err := json.Unmarshal([]byte(obtido), &saida); err != nil {
+		t.Fatalf("decode: %v corpo=%s", err, obtido)
+	}
+	if len(saida.Objetos) != 1 || len(saida.Objetos[0].Erros) != 1 {
+		t.Fatalf("saída inesperada: %s", obtido)
+	}
+	obj := saida.Objetos[0]
+	if obj.EstadoItem != "NAO_IMPLEMENTADO" {
+		t.Fatalf("estado inesperado: %s", obj.EstadoItem)
+	}
+	erro := obj.Erros[0]
+	if erro.Code != "CAL-007" || erro.Title != "Classificação tributária em desenvolvimento" {
+		t.Fatalf("erro inesperado: %+v", erro)
+	}
+	if erro.Pointer != "#/itens/0/cClassTrib" {
+		t.Fatalf("pointer inesperado: %s", erro.Pointer)
+	}
+}
+
+func TestImpostoSeletivoComComponentesIgnoraValidacaoLegada(t *testing.T) {
+	corpo := `{
+		"id":"comp-is-1","versao":"1","dhFatoGerador":"2027-01-01T00:00:00-03:00",
+		"municipio":4314902,"uf":"RS","tpDoc":55,
+		"itens":[{
+			"numero":1,"ncm":"24021000","cst":"000","cClassTrib":"000001","baseCalculo":500,
+			"impostoSeletivo":{
+				"cst":"000","cClassTrib":"000001","baseCalculo":1000,"quantidade":1,"unidade":"UN","impostoInformado":10
+			},
+			"aliquotasNominais":{
+				"cbs":"8.4","ibsEstadual":"0.05","ibsMunicipal":"0.05",
+				"impostoSeletivo":{"adValorem":13,"adRem":21.3}
+			},
+			"gComponentesBC":{"vProd":1000}
+		}]
+	}`
+	obtido, err := executarOperacaoRegular(t, "calcularRegimeGeral", corpo)
+	if err != nil {
+		t.Fatalf("componentes com IS não devem rodar validação legada: %v", err)
+	}
+	for _, trecho := range []string{`"vBCIS":"1000.00"`, `"vIS":"151.30"`, `"vBC":"641.30"`} {
+		if !strings.Contains(obtido, trecho) {
+			t.Fatalf("resposta não contém %s: %s", trecho, obtido)
+		}
+	}
+}
+
+func TestImpostoSeletivoComComponentesSemBaseDeclarada(t *testing.T) {
+	corpo := `{
+		"id":"comp-is-2","versao":"1","dhFatoGerador":"2027-01-01T00:00:00-03:00",
+		"municipio":4314902,"uf":"RS","tpDoc":55,
+		"itens":[{
+			"numero":1,"ncm":"24021000","cst":"000","cClassTrib":"000001",
+			"impostoSeletivo":{
+				"cst":"000","cClassTrib":"000001","baseCalculo":1000,"quantidade":1,"unidade":"UN","impostoInformado":10
+			},
+			"aliquotasNominais":{
+				"cbs":"8.4","ibsEstadual":"0.05","ibsMunicipal":"0.05",
+				"impostoSeletivo":{"adValorem":13,"adRem":21.3}
+			},
+			"gComponentesBC":{"vProd":1000}
+		}]
+	}`
+	obtido, err := executarOperacaoRegular(t, "calcularRegimeGeral", corpo)
+	if err != nil {
+		t.Fatalf("componentes com IS sem base declarada devem calcular: %v", err)
+	}
+	if !strings.Contains(obtido, `"vBC":"141.30"`) {
+		t.Fatalf("base CBS/IBS inesperada: %s", obtido)
 	}
 }
 

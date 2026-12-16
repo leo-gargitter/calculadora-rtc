@@ -358,7 +358,8 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 	if ctxOp.TpDFe != nil && ctxOp.TpDFe.PermiteNCMZero && (item.NCM == "00" || item.NCM == "00000000") {
 		item.NCM = ""
 	}
-	if item.GComponentesBC != nil && item.GComponentesBC.possuiComponentes() {
+	usandoComponentes := item.GComponentesBC != nil && item.GComponentesBC.possuiComponentes()
+	if usandoComponentes {
 		if err := s.validarBaseCalculoComComponentes(op, item, ctxOp); err != nil {
 			return nil, err
 		}
@@ -396,7 +397,6 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 		return nil, novoErro("REG-024", "cClassTrib", "cClassTrib deve conter exatamente 6 dígitos.")
 	}
 
-	// Base de cálculo e Imposto Seletivo (validação legada, comum a todos os itens).
 	var baseItem *tributo.Decimal
 	if item.BaseCalculo != nil {
 		d, err := item.BaseCalculo.Decimal()
@@ -410,14 +410,13 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 	var isImpostoInf *tributo.Decimal
 	if item.ImpostoSeletivo != nil {
 		is := item.ImpostoSeletivo
-		if is.BaseCalculo == nil {
-			return nil, novoErro("REG-023", "impostoSeletivo.baseCalculo", "A base de cálculo do Imposto Seletivo deve ser informada quando o grupo de Imposto Seletivo é informado")
+		if is.BaseCalculo != nil {
+			d, err := is.BaseCalculo.Decimal()
+			if err != nil || d.Sinal() < 0 {
+				return nil, novoErro("REG-024", "impostoSeletivo.baseCalculo", "Base de cálculo do Imposto Seletivo inválida.")
+			}
+			isBase = &d
 		}
-		d, err := is.BaseCalculo.Decimal()
-		if err != nil || d.Sinal() < 0 {
-			return nil, novoErro("REG-024", "impostoSeletivo.baseCalculo", "Base de cálculo do Imposto Seletivo inválida.")
-		}
-		isBase = &d
 		if is.Quantidade != nil {
 			q, errQ := is.Quantidade.Decimal()
 			if errQ != nil || q.Sinal() < 0 {
@@ -434,27 +433,32 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 		}
 	}
 
-	if item.ImpostoSeletivo == nil {
-		if baseItem == nil {
-			return nil, novoErro("REG-025", "baseCalculo", "A base de cálculo de CBS e IBS é obrigatória quando o grupo do Imposto Seletivo não é informado.")
-		}
-	} else {
-		impostoInf := decZero()
-		if isImpostoInf != nil {
-			impostoInf = *isImpostoInf
-		}
-		if baseItem == nil {
-			derivada := isBase.Somar(impostoInf)
-			texto := TextoDecimal(derivada.String())
-			item.BaseCalculo = &texto
-			baseItem = &derivada
-		} else if isImpostoInf != nil {
-			esperada := isBase.Somar(impostoInf)
-			if baseItem.Cmp(esperada) != 0 {
-				return nil, novoErro("REG-026", "baseCalculo", "A base de cálculo de CBS e IBS informada difere da soma da base de cálculo do Imposto Seletivo com o Imposto Seletivo informado.")
+	if !usandoComponentes {
+		if item.ImpostoSeletivo == nil {
+			if baseItem == nil {
+				return nil, novoErro("REG-025", "baseCalculo", "A base de cálculo de CBS e IBS é obrigatória quando o grupo do Imposto Seletivo não é informado.")
 			}
-		} else if baseItem.Cmp(*isBase) < 0 {
-			return nil, novoErro("REG-027", "baseCalculo", "A base de cálculo de CBS e IBS informada é menor que a base de cálculo do Imposto Seletivo.")
+		} else {
+			if isBase == nil {
+				return nil, novoErro("REG-023", "impostoSeletivo.baseCalculo", "A base de cálculo do Imposto Seletivo deve ser informada quando o grupo de Imposto Seletivo é informado")
+			}
+			impostoInf := decZero()
+			if isImpostoInf != nil {
+				impostoInf = *isImpostoInf
+			}
+			if baseItem == nil {
+				derivada := isBase.Somar(impostoInf)
+				texto := TextoDecimal(derivada.String())
+				item.BaseCalculo = &texto
+				baseItem = &derivada
+			} else if isImpostoInf != nil {
+				esperada := isBase.Somar(impostoInf)
+				if baseItem.Cmp(esperada) != 0 {
+					return nil, novoErro("REG-026", "baseCalculo", "A base de cálculo de CBS e IBS informada difere da soma da base de cálculo do Imposto Seletivo com o Imposto Seletivo informado.")
+				}
+			} else if baseItem.Cmp(*isBase) < 0 {
+				return nil, novoErro("REG-027", "baseCalculo", "A base de cálculo de CBS e IBS informada é menor que a base de cálculo do Imposto Seletivo.")
+			}
 		}
 	}
 
@@ -539,7 +543,6 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 				return nil, err
 			}
 		}
-		return nil, novoErro("REG-022", "tributacaoRegular", "O grupo de tributação regular foi informado, mas a situação tributária selecionada não o exige.")
 	}
 
 	if err := s.validarNomenclatura(ctx, item, classeEfetiva, ctxOp.TpDFe, data); err != nil {
@@ -601,9 +604,6 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 		}
 		return nil, novoErro("REG-035", "impostoSeletivo", "A NCM/NBS possui incidência do Imposto Seletivo, mas a alíquota ainda não foi definida em lei e não foi informada pelo usuário.")
 	}
-	if isModel == nil && !incidenciaIS && item.ImpostoSeletivo != nil {
-		return nil, novoErro("REG-014", "impostoSeletivo", "Os dados do Imposto Seletivo foram informados, mas a classificação tributária selecionada não prevê incidência.")
-	}
 	if isModel != nil {
 		if item.ImpostoSeletivo == nil {
 			campo := "ncm"
@@ -651,15 +651,16 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 
 	classeCalculo := classeEfetiva
 
-	resultadoCBS, err := s.calcularCbsIbs(ctx, item, classeCalculo, tcEfetivo, ttEfetivo, data, 0, 0, catalogo.TributoCBS, temDesoneracao, isCalculado, *baseItem, itemISInformado, pRedutor, ctxOp.TpEnteGov)
+	baseCalculoItem := decValor(baseItem)
+	resultadoCBS, err := s.calcularCbsIbs(ctx, item, classeCalculo, tcEfetivo, ttEfetivo, data, 0, 0, catalogo.TributoCBS, temDesoneracao, isCalculado, baseCalculoItem, itemISInformado, pRedutor, ctxOp.TpEnteGov)
 	if err != nil {
 		return nil, err
 	}
-	resultadoIBSUF, err := s.calcularCbsIbs(ctx, item, classeCalculo, tcEfetivo, ttEfetivo, data, ctxOp.UFCodigo, 0, catalogo.TributoIBSUF, temDesoneracao, isCalculado, *baseItem, itemISInformado, pRedutor, ctxOp.TpEnteGov)
+	resultadoIBSUF, err := s.calcularCbsIbs(ctx, item, classeCalculo, tcEfetivo, ttEfetivo, data, ctxOp.UFCodigo, 0, catalogo.TributoIBSUF, temDesoneracao, isCalculado, baseCalculoItem, itemISInformado, pRedutor, ctxOp.TpEnteGov)
 	if err != nil {
 		return nil, err
 	}
-	resultadoIBSMun, err := s.calcularCbsIbs(ctx, item, classeCalculo, tcEfetivo, ttEfetivo, data, 0, ctxOp.Municipio, catalogo.TributoIBSMun, temDesoneracao, isCalculado, *baseItem, itemISInformado, pRedutor, ctxOp.TpEnteGov)
+	resultadoIBSMun, err := s.calcularCbsIbs(ctx, item, classeCalculo, tcEfetivo, ttEfetivo, data, 0, ctxOp.Municipio, catalogo.TributoIBSMun, temDesoneracao, isCalculado, baseCalculoItem, itemISInformado, pRedutor, ctxOp.TpEnteGov)
 	if err != nil {
 		return nil, err
 	}

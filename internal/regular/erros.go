@@ -44,6 +44,7 @@ var titulosErro = map[string]string{
 	"REG-038": "Tipo de documento fiscal não tratado",
 	"REG-090": "Operação não implementada",
 	"REG-099": "Erro interno do sistema",
+	"CAL-007": "Classificação tributária em desenvolvimento",
 }
 
 // Erro representa uma falha de negócio do regime regular com código estável.
