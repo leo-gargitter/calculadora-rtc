@@ -202,6 +202,41 @@ func TestErro404JSON(t *testing.T) {
 	}
 }
 
+type erroEstruturadoTeste struct{}
+
+func (erroEstruturadoTeste) Error() string        { return "REG-029: classificacao sem vinculo" }
+func (erroEstruturadoTeste) StatusHTTP() int      { return http.StatusUnprocessableEntity }
+func (erroEstruturadoTeste) CodigoErro() string   { return "REG-029" }
+func (erroEstruturadoTeste) MensagemErro() string { return "classificacao sem vinculo" }
+func (erroEstruturadoTeste) DetalhesErro() []string {
+	return []string{"#/itens/0/cClassTrib"}
+}
+
+func TestErroEstruturadoJSON(t *testing.T) {
+	var saida bytes.Buffer
+	logger := slog.New(slog.NewJSONHandler(&saida, nil))
+	s, _ := novoServidorTeste(t, nil, logger)
+	s.Echo().POST("/api/teste", func(echo.Context) error { return erroEstruturadoTeste{} })
+
+	rec := requisitar(s, http.MethodPost, "/api/teste", "cpf 12345678909", nil)
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	var erro middleware.ErroResposta
+	if err := json.Unmarshal(rec.Body.Bytes(), &erro); err != nil {
+		t.Fatalf("json inválido: %v", err)
+	}
+	if erro.Codigo != "REG-029" || erro.Mensagem != "classificacao sem vinculo" || len(erro.Detalhes) != 1 {
+		t.Fatalf("erro inesperado: %+v", erro)
+	}
+	if strings.Contains(saida.String(), "12345678909") {
+		t.Fatalf("log contém PII: %s", saida.String())
+	}
+	if rec.Header().Get(middleware.HeaderServiceVersion) == "" {
+		t.Fatal("headers deveriam estar presentes também em erro estruturado")
+	}
+}
+
 func TestBodyLimitHTTPJSON(t *testing.T) {
 	s, _ := novoServidorTeste(t, nil, nil)
 	s.Echo().POST("/eco", func(c echo.Context) error {

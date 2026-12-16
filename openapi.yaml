@@ -1,0 +1,2329 @@
+openapi: 3.0.3
+info:
+  title: Calculadora RTC — API
+  version: 0.1.0-m4
+  description: Contrato base do monólito modular calculadora-rtc, com as rotas dos serviços Java (regime regular e Simples
+    Nacional).
+servers:
+- url: /api
+  description: Prefixo das rotas da API, igual aos serviços Java
+tags:
+- name: Calculadora - VERSÃO BETA
+- name: Pedágio - VERSÃO BETA
+- name: Observabilidade - Calculadora - VERSÃO BETA
+- name: NFS-e - VERSÃO BETA
+- name: Base de Cálculo - VERSÃO BETA
+- name: versao-offline-controller
+- name: Versão da aplicação offline
+- name: Dados Abertos - VERSÃO BETA
+- name: Observabilidade - Calculadora do Simples Nacional
+- name: Versão da aplicação
+- name: Atividades do Simples Nacional
+paths:
+  /calculadora/xml/validate:
+    get:
+      tags:
+      - Calculadora - VERSÃO BETA
+      summary: Tipos de DFe
+      operationId: getDocumentosValidacao
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+    post:
+      tags:
+      - Calculadora - VERSÃO BETA
+      summary: Validação de XML
+      operationId: validate
+      parameters:
+      - name: tipo
+        in: query
+        description: Tipo do XML
+        required: true
+        schema:
+          type: string
+          enum:
+          - nfe
+          - nfce
+          - nfse
+          - cte
+          - cte-simplificado
+          - bpe
+          - bpe-tm
+          - nf3e
+      - name: subtipo
+        in: query
+        description: Subtipo do XML
+        required: true
+        schema:
+          type: string
+          enum:
+          - grupo
+          - nota
+      requestBody:
+        required: true
+        content:
+          application/xml:
+            schema:
+              type: string
+      responses:
+        '200':
+          description: Validação realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Estrutura e/ou dados informados em formato não reconhecido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Erro na URL da requisição
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Erro de validação
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/xml/generate:
+    get:
+      tags:
+      - Calculadora - VERSÃO BETA
+      summary: Tipos de DFe
+      operationId: getDocumentosGeracao
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+    post:
+      tags:
+      - Calculadora - VERSÃO BETA
+      summary: Geração de XML
+      operationId: generate
+      parameters:
+      - name: tipo
+        in: query
+        description: Tipo do documento
+        required: true
+        schema:
+          type: string
+          enum:
+          - nfe
+          - nfce
+          - nfse
+          - cte
+          - cte-simplificado
+          - bpe
+          - bpe-tm
+          - nf3e
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Conversão realizada com sucesso
+          content:
+            application/xml:
+              schema:
+                type: string
+        '400':
+          description: Estrutura e/ou dados informados em formato não reconhecido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Erro na URL da requisição
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Erro de validação
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/regime-geral:
+    post:
+      tags:
+      - Calculadora - VERSÃO BETA
+      summary: Cálculo do tributo
+      operationId: calcularTributos
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Cálculo realizado com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Estrutura e/ou dados informados em formato não reconhecido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Erro na URL da requisição
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Erro de validação
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/pedagio:
+    post:
+      tags:
+      - Pedágio - VERSÃO BETA
+      summary: Cálculo do tributo
+      operationId: calcularTributo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Cálculo realizado com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Estrutura e/ou dados informados em formato não reconhecido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Erro na URL da requisição
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Erro de validação
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/observabilidade/regime-geral:
+    post:
+      tags:
+      - Observabilidade - Calculadora - VERSÃO BETA
+      summary: Cálculo com observabilidade
+      operationId: calcularTributosObservabilidade
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Processamento realizado (itens podem ter erros individuais)
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Estrutura e/ou dados informados em formato não reconhecido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Erro de validação global (UF, Município, data do fato gerador)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/nfse/indicador-operacao/validate:
+    post:
+      tags:
+      - NFS-e - VERSÃO BETA
+      summary: Validação de Indicador de Operação
+      operationId: validarIndicadorOperacao
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Validação realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Requisição com problema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Erro na URL da requisição
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/nfse/base-calculo:
+    post:
+      tags:
+      - NFS-e - VERSÃO BETA
+      summary: Base de Cálculo NFS-e
+      operationId: calcularBaseCalculo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Cálculo realizado com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Estrutura e/ou dados informados em formato não reconhecido ou campos incompatíveis com o ano do fato
+            gerador informado (PIS e COFINS a partir de 2027; ISS a partir de 2033)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Erro na URL da requisição
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Erro de validação
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/base-calculo/is-mercadorias:
+    post:
+      tags:
+      - Base de Cálculo - VERSÃO BETA
+      summary: Imposto Seletivo
+      operationId: calcularISMercadorias
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Cálculo realizado com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Estrutura e/ou dados informados em formato não reconhecido ou campos incompatíveis com o ano do fato
+            gerador informado (ICMS e ISS a partir de 2033)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Erro na URL da requisição
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Erro de validação
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/base-calculo/cbs-ibs-mercadorias:
+    post:
+      tags:
+      - Base de Cálculo - VERSÃO BETA
+      summary: CIBS
+      operationId: calcularCibs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Cálculo realizado com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Estrutura e/ou dados informados em formato não reconhecido ou campos incompatíveis com o ano do fato
+            gerador informado (PIS, COFINS, PIS Importação e COFINS a partir de 2027; ICMS e ISS a partir de 2033)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Erro na URL da requisição
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Erro de validação
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/base-calculo/base-calculo-unificada:
+    post:
+      tags:
+      - Base de Cálculo - VERSÃO BETA
+      summary: Cálculo Base Unificada
+      operationId: calcularBaseUnificada
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Cálculo realizado com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Dados inconsistentes ou ano/modelo/natureza inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Erro de validação de campos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/base-calculo/base-calculo-unificada-nfse:
+    post:
+      tags:
+      - Base de Cálculo - VERSÃO BETA
+      summary: '[EXPERIMENTAL] Base de Cálculo Unificada NFS-e'
+      operationId: calcularBaseUnificadaNfse
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Cálculo realizado com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Campos obrigatórios ausentes ou valores inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /versao/status:
+    get:
+      tags:
+      - versao-offline-controller
+      - Versão da aplicação offline
+      operationId: getVersaoStatus
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersaoOffline'
+  /calculadora/observabilidade/erros:
+    get:
+      tags:
+      - Observabilidade - Calculadora - VERSÃO BETA
+      summary: Consultar descrição de erro
+      operationId: buscarErro
+      parameters:
+      - name: codigo
+        in: query
+        description: 'Código do erro (ex: REG-020, CAL-001, VAL-001)'
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Descrição do erro encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroCatalogo'
+        '404':
+          description: Código de erro não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroCatalogo'
+  /calculadora/nfse/situacoes-classificacoes-tributarias:
+    get:
+      tags:
+      - NFS-e - VERSÃO BETA
+      summary: Consultar Classificações e Situações Tributárias por NBS
+      operationId: consultarSituacoesClassificacoesPorNbs
+      parameters:
+      - name: nbs
+        in: query
+        description: Código NBS sem formatação
+        required: true
+        schema:
+          type: string
+      - name: data
+        in: query
+        description: Data no padrão ISO 8601 (yyyy-MM-dd)
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Parâmetros inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/nfse/local-operacao:
+    get:
+      tags:
+      - NFS-e - VERSÃO BETA
+      summary: Local da Operação
+      operationId: consultarLocalOperacao
+      parameters:
+      - name: cIndOp
+        in: query
+        description: Código do Indicador de Operação (6 dígitos)
+        required: true
+        schema:
+          type: string
+      - name: dataOcorrenciaFatoGerador
+        in: query
+        description: Data de ocorrência do fato gerador no padrão ISO 8601 (yyyy-MM-dd)
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Requisição com problema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Erro na URL da requisição
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/nfse/locais-incidencia:
+    get:
+      tags:
+      - NFS-e - VERSÃO BETA
+      summary: Locais de Incidência
+      operationId: consultarLocaisIncidencia
+      parameters:
+      - name: codigo
+        in: query
+        description: Código do local de incidência (opcional)
+        schema:
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Código inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/nfse/locais-fornecimento:
+    get:
+      tags:
+      - NFS-e - VERSÃO BETA
+      summary: Locais de Fornecimento
+      operationId: consultarLocaisFornecimento
+      parameters:
+      - name: codigo
+        in: query
+        description: Código do local de fornecimento (opcional)
+        schema:
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Código inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/nfse/indicador-operacao:
+    get:
+      tags:
+      - NFS-e - VERSÃO BETA
+      summary: Indicador de Operação
+      operationId: consultarIndicadoresOperacao
+      parameters:
+      - name: dataOcorrenciaFatoGerador
+        in: query
+        description: Data de ocorrência do fato gerador no padrão ISO 8601 (yyyy-MM-dd)
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: nbs
+        in: query
+        description: Código NBS (9 dígitos numéricos) - quando informado, retorna campos adicionais prestacaoServicoOnerosa
+          e adquirenteExterior
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Requisição com problema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/versao:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Versão do Aplicativo e do Banco de Dados
+      operationId: consultarVersao
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/download/url:
+    get:
+      tags:
+      - Download
+      summary: URL de download da aplicação offline
+      operationId: getDownloadUrl
+      parameters:
+      - name: platform
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: URL de download resolvida
+          content:
+            application/json:
+              schema:
+                type: object
+        '204':
+          description: Sem download disponível para a plataforma
+        '400':
+          description: Plataforma inválida ou ausente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/ufs:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Unidade Federativa
+      operationId: consultarUfs
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Requisição com problema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Erro na URL da requisição
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/ufs/municipios:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Município
+      operationId: consultarMunicipiosPorSiglaUf
+      parameters:
+      - name: siglaUf
+        in: query
+        description: Sigla da unidade federativa
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/transferencias-ibs:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Transferência IBS para Entes Governamentais
+      operationId: consultarTransferenciasIBS
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/transferencias-cbs:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Transferência CBS para Entes Governamentais
+      operationId: consultarTransferenciasCBS
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/situacoes-tributarias/is:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Situações Tributárias (CSTs) com Classificações Tributárias - IS
+      operationId: consultarCstsComClassificacoesIs
+      parameters:
+      - name: siglaDfe
+        in: query
+        description: Sigla do tipo de Documento Fiscal Eletrônico (opcional); quando omitida, retorna todas as situações sem
+          filtro de DFe
+        schema:
+          type: string
+      - name: data
+        in: query
+        description: Data do fato gerador (yyyy-MM-dd)
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Requisição inválida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Erro de validação nos parâmetros
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/situacoes-tributarias/imposto-seletivo:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Situação Tributária (CST)
+      operationId: consultarSituacoesTributariasImpostoSeletivo
+      parameters:
+      - name: data
+        in: query
+        description: Data no padrão ISO 8601 (yyyy-MM-dd)
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Requisição com problema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/situacoes-tributarias/cbs-ibs:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Situações Tributárias (CSTs) com Classificações Tributárias - CBS/IBS
+      operationId: consultarCstsComClassificacoesCbsIbs
+      parameters:
+      - name: siglaDfe
+        in: query
+        description: Sigla do tipo de Documento Fiscal Eletrônico (opcional); quando omitida, retorna todas as situações sem
+          filtro de DFe
+        schema:
+          type: string
+      - name: data
+        in: query
+        description: Data do fato gerador (yyyy-MM-dd)
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Requisição inválida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Erro de validação nos parâmetros
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/redutores-compra-governamental:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Redutor de Compra Governamental
+      operationId: consultarRedutoresCompraGovernamental
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/nomenclatura/{siglaDfe}/{cClassTrib}:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Nomenclatura Aplicável
+      operationId: consultarNomenclatura
+      parameters:
+      - name: siglaDfe
+        in: path
+        description: Sigla do tipo de Documento Fiscal Eletrônico
+        required: true
+        schema:
+          type: string
+      - name: cClassTrib
+        in: path
+        description: Código da classificação tributária
+        required: true
+        schema:
+          type: string
+      - name: data
+        in: query
+        description: Data do fato gerador (yyyy-MM-dd)
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Requisição com problema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Classificação tributária ou siglaDfe não encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Erro de validação nos parâmetros
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/ncm:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Nomenclatura Comum do Mercosul (NCM)
+      operationId: consultarNcm
+      parameters:
+      - name: ncm
+        in: query
+        description: Código NCM sem formatação
+        required: true
+        schema:
+          type: string
+      - name: data
+        in: query
+        description: Data no padrão ISO 8601 (yyyy-MM-dd)
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Requisição com problema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: NCM não encontrada na data especificada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/ncm/vigentes:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Consulta de NCMs Vigentes por Data
+      operationId: consultarNcmsVigentes
+      parameters:
+      - name: data
+        in: query
+        description: Data de referência no padrão ISO 8601 (yyyy-MM-dd) para validar vigência
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Parâmetro 'data' inválido ou ausente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/nbs:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Nomenclatura Brasileira de Serviços (NBS)
+      operationId: consultarNbs
+      parameters:
+      - name: nbs
+        in: query
+        description: Código NBS sem formatação
+        required: true
+        schema:
+          type: string
+      - name: data
+        in: query
+        description: Data no padrão ISO 8601 (yyyy-MM-dd)
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Requisição com problema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: NBS não encontrada na data especificada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/nbs/lista:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Lista de Nomenclatura Brasileira de Serviços (NBS)
+      operationId: listarNbs
+      parameters:
+      - name: data
+        in: query
+        description: Data no padrão ISO 8601 (yyyy-MM-dd)
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Requisição com problema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/nbs-aplicaveis:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Lista de NBS aplicáveis por Classificação Tributária
+      operationId: listarNbsAplicaveisPorClassificacao
+      parameters:
+      - name: cClassTrib
+        in: query
+        description: Código da Classificação Tributária (cClassTrib)
+        required: true
+        schema:
+          type: string
+      - name: data
+        in: query
+        description: Data no padrão ISO 8601 (yyyy-MM-dd)
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Requisição com problema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Classificação tributária não encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/fundamentacoes-legais:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Fundamentação Legal
+      operationId: consultarFundamentacoesLegais
+      parameters:
+      - name: data
+        in: query
+        description: Data no padrão ISO 8601 (yyyy-MM-dd)
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Requisição com problema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/dfe/grupos:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Tipos de DFe agrupados
+      operationId: consultarTiposDfeAgrupados
+      parameters:
+      - name: data
+        in: query
+        description: Data de vigência (yyyy-MM-dd); ausente usa a data atual
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Requisição com problema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/classificacoes-tributarias/{idSituacaoTributaria}:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Classificação Tributária (cClassTrib) - DEPRECATED
+      operationId: consultarClassificacoesTributariasPorIdSituacaoTributaria
+      parameters:
+      - name: idSituacaoTributaria
+        in: path
+        description: Id da Situação Tributária (CST)
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: data
+        in: query
+        description: Data no padrão ISO 8601 (yyyy-MM-dd)
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Requisição com problema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/classificacoes-tributarias/ncm-aplicavel:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Validar NCM Aplicável
+      operationId: validarNcmAplicavel
+      parameters:
+      - name: cClassTrib
+        in: query
+        description: Código da classificação tributária CBS/IBS
+        required: true
+        schema:
+          type: string
+      - name: ncm
+        in: query
+        description: NCM
+        required: true
+        schema:
+          type: string
+      - name: dataOcorrenciaFatoGerador
+        in: query
+        description: Data de ocorrência do fato gerador
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Validação realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Parâmetro inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/classificacoes-tributarias/nbs:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Classificações Tributárias aplicáveis por NBS
+      operationId: listarClassificacoesTributariasPorNbs
+      parameters:
+      - name: nbs
+        in: query
+        description: Código NBS sem formatação
+        required: true
+        schema:
+          type: string
+      - name: data
+        in: query
+        description: Data no padrão ISO 8601 (yyyy-MM-dd)
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Requisição com problema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: NBS não encontrado na data especificada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/classificacoes-tributarias/nbs-aplicavel:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Validar NBS Aplicável
+      operationId: validarNbsAplicavel
+      parameters:
+      - name: cClassTrib
+        in: query
+        description: Código da classificação tributária
+        required: true
+        schema:
+          type: string
+      - name: nbs
+        in: query
+        description: NBS
+        required: true
+        schema:
+          type: string
+      - name: dataOcorrenciaFatoGerador
+        in: query
+        description: Data de ocorrência do fato gerador
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Validação realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Parâmetro inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/classificacoes-tributarias/is/class-trib/{cClassTrib}:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Classificação Tributária (cClassTrib) por código - IS
+      operationId: consultarClassificacaoTributariaIsPorCodigo
+      parameters:
+      - name: cClassTrib
+        in: path
+        description: Código da Classificação Tributária (cClassTrib)
+        required: true
+        schema:
+          type: string
+      - name: data
+        in: query
+        description: Data no padrão ISO 8601 (yyyy-MM-dd)
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Requisição com problema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Classificação não encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/classificacoes-tributarias/imposto-seletivo:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Classificação Tributária (cClassTrib) para Imposto Seletivo
+      operationId: consultarClassificacoesTributariasImpostoSeletivo
+      parameters:
+      - name: data
+        in: query
+        description: Data no padrão ISO 8601 (yyyy-MM-dd)
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Requisição com problema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/classificacoes-tributarias/imposto-seletivo/{cst}:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Classificações Tributárias por CST - Imposto Seletivo
+      operationId: listarPorCstImpostoSeletivo
+      parameters:
+      - name: cst
+        in: path
+        description: Código da Situação Tributária (CST)
+        required: true
+        schema:
+          type: string
+      - name: data
+        in: query
+        description: Data no padrão ISO 8601 (yyyy-MM-dd)
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Requisição com problema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/classificacoes-tributarias/cbs-ibs:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Classificação Tributária (cClassTrib)
+      operationId: consultarClassificacoesTributariasCbsIbs
+      parameters:
+      - name: data
+        in: query
+        description: Data no padrão ISO 8601 (yyyy-MM-dd)
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Requisição com problema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/classificacoes-tributarias/cbs-ibs/{siglaDfe}/{cClassTrib}:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Classificação Tributária CBS/IBS por DFe e cClassTrib
+      operationId: consultarValidadeDfeClassificacaoTributaria
+      parameters:
+      - name: siglaDfe
+        in: path
+        description: Sigla do tipo de Documento Fiscal Eletrônico
+        required: true
+        schema:
+          type: string
+      - name: cClassTrib
+        in: path
+        description: Código da classificação tributária
+        required: true
+        schema:
+          type: string
+      - name: data
+        in: query
+        description: Data do fato gerador (yyyy-MM-dd)
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Requisição com problema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Classificação tributária não encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Erro de validação nos parâmetros
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/classificacoes-tributarias/cbs-ibs/{cst}:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Classificações Tributárias por CST - CBS/IBS
+      operationId: listarPorCstCbsIbs
+      parameters:
+      - name: cst
+        in: path
+        description: Código da Situação Tributária (CST)
+        required: true
+        schema:
+          type: string
+      - name: data
+        in: query
+        description: Data no padrão ISO 8601 (yyyy-MM-dd)
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Requisição com problema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/classificacoes-tributarias/cbs-ibs/por-atores:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Classificação Tributária (cClassTrib) por Atores - CBS/IBS
+      operationId: consultarClassificacoesTributariasCbsIbsPorAtores
+      parameters:
+      - name: data
+        in: query
+        description: Data no padrão ISO 8601 (yyyy-MM-dd)
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: fornecedor
+        in: query
+        description: ATOR_ID do ator no papel de fornecedor da operação (opcional)
+        schema:
+          type: integer
+          format: int64
+      - name: adquirente
+        in: query
+        description: ATOR_ID do ator no papel de adquirente da operação (opcional)
+        schema:
+          type: integer
+          format: int64
+      - name: siglaDfe
+        in: query
+        description: 'Sigla do tipo de DF-e (opcional), em qualquer formato (ex.: NFe, NF-e, nfe)'
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Requisição com problema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/classificacoes-tributarias/cbs-ibs/class-trib/{cClassTrib}:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Classificação Tributária (cClassTrib) por código - CBS/IBS
+      operationId: consultarClassificacaoTributariaCbsIbsPorCodigo
+      parameters:
+      - name: cClassTrib
+        in: path
+        description: Código da Classificação Tributária (cClassTrib)
+        required: true
+        schema:
+          type: string
+      - name: data
+        in: query
+        description: Data no padrão ISO 8601 (yyyy-MM-dd)
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Requisição com problema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Classificação não encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/ator/grupos:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Atores agrupados
+      operationId: consultarAtoresAgrupados
+      parameters:
+      - name: data
+        in: query
+        description: Data no padrão ISO 8601 (yyyy-MM-dd)
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: papel
+        in: query
+        description: Papel do ator (opcional)
+        schema:
+          type: string
+          enum:
+          - FORNECEDOR
+          - ADQUIRENTE
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Requisição com problema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/aliquota-uniao:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Alíquota Padrão ou de Referência
+      operationId: consultarAliquotaUniao
+      parameters:
+      - name: data
+        in: query
+        description: Data no padrão ISO 8601 (yyyy-MM-dd)
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Requisição com problema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/aliquota-uf:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Alíquota Padrão ou de Referência para IBS Estadual
+      operationId: consultarAliquotaUf
+      parameters:
+      - name: codigoUf
+        in: query
+        description: Código da UF
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: data
+        in: query
+        description: Data no padrão ISO 8601 (yyyy-MM-dd)
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Requisição com problema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/dados-abertos/aliquota-municipio:
+    get:
+      tags:
+      - Dados Abertos - VERSÃO BETA
+      summary: Alíquota Padrão ou de Referência para IBS Municipal
+      operationId: consultarAliquotaMunicipio
+      parameters:
+      - name: codigoMunicipio
+        in: query
+        description: Código do Município (Tabela IBGE)
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: data
+        in: query
+        description: Data no padrão ISO 8601 (yyyy-MM-dd)
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Consulta realizada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Requisição com problema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/observabilidade/simples-nacional:
+    post:
+      tags:
+      - Observabilidade - Calculadora do Simples Nacional
+      summary: OBSOLETO — Cálculo do Simples Nacional com alíquotas por item (NT 2026.005)
+      operationId: calcularTributosSimplesNacional
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Processamento realizado (itens podem ter erros individuais)
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Estrutura e/ou dados informados em formato não reconhecido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Erro de validação global (data, itens, dados obrigatórios da operação, tpEnteGov inválido, parametrização
+            de compra governamental indisponível) ou operação fora do escopo do cálculo (tpDoc não suportado, MEI, regime
+            regular, regime normal puro, incoerências CRT × tpRegimeIBSCBS)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/observabilidade/simples-nacional/nao-assistido:
+    post:
+      tags:
+      - Observabilidade - Calculadora do Simples Nacional
+      summary: Cálculo NÃO ASSISTIDO do Simples Nacional para todos os documentos fiscais
+      operationId: calcularTributosSimplesNacionalNaoAssistido
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Processamento realizado (itens podem ter erros individuais)
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Estrutura e/ou dados informados em formato não reconhecido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: 'Erro de validação global: dados obrigatórios da operação, tpDoc não habilitado, campos de regime inválidos,
+            incoerentes ou do outro vocabulário (VSN-016 a 018, VSN-030 a 033), operação fora do escopo (VSN-019), número
+            de itens (VSN-034), aliquotasEfetivas ausente (VSN-039) ou fora do formato (VSN-005/007), compra governamental
+            (VSN-024/025)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro interno na API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /versao:
+    get:
+      tags:
+      - Versão da aplicação
+      summary: Consultar as informações de versão da aplicação
+      operationId: getVersao
+      responses:
+        '200':
+          description: Informações de versão da instalação
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Versao'
+  /calculadora/simples-nacional/atividades:
+    get:
+      tags:
+      - Atividades do Simples Nacional
+      summary: Listar atividades do Simples Nacional
+      operationId: listarAtividades
+      parameters:
+      - name: data
+        in: query
+        description: Data de referência da consulta (YYYY-MM-DD); os lookups de vigência usam esta data, nunca a data corrente
+          do servidor
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: anexos
+        in: query
+        description: Anexos configurados pelo usuário, em numerais romanos maiúsculos (I..V). Aceita CSV (anexos=I,II) ou
+          parâmetro repetido (anexos=I&anexos=II). Ausente = sem filtro (todos configurados); presente porém vazio (anexos=)
+          = nenhum configurado.
+        schema:
+          type: array
+      - name: tpDoc
+        in: query
+        description: 'Tipo do documento fiscal (valor da coluna TPDF_TIPO da TIPO_DFE: 55, 65, 91, ...). Opcional; ausente
+          = admissibilidade não avaliada. Valor mal-formado ou sem linha correspondente na TIPO_DFE = 400. Não é exigido que
+          o documento esteja habilitado para o cálculo (whitelist TIPO_DFE_CALCULO_SIMPLES_NACIONAL): essa rejeição (VSN-015)
+          é papel do endpoint de cálculo.'
+        schema:
+          type: string
+      - name: cClassTrib
+        in: query
+        description: 'Código de classificação tributária (cClassTrib, 6 dígitos) escolhido pelo consumidor. Opcional; ausente
+          = compatibilidade não avaliada. O tpRBSN do código é resolvido como no cálculo: restrito ao grupo da CBS (tributo
+          2) e pela vigência da data. Código inexistente ou fora de vigência = 400 (o filtro nunca é ignorado silenciosamente).'
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Lista de atividades vigentes na data
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Data de referência ausente ou inválida, anexo fora do domínio I..V, tpDoc mal-formado/inexistente na
+            TIPO_DFE, ou cClassTrib inexistente/fora de vigência na data (no grupo da CBS)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/simples-nacional/atividades/{codigo}:
+    get:
+      tags:
+      - Atividades do Simples Nacional
+      summary: Consultar atividade do Simples Nacional por código
+      operationId: buscarAtividade
+      parameters:
+      - name: codigo
+        in: path
+        description: 'Código oficial cAtivSN da atividade (ex.: 09)'
+        required: true
+        schema:
+          type: string
+      - name: data
+        in: query
+        description: Data de referência da consulta (YYYY-MM-DD); os lookups de vigência usam esta data, nunca a data corrente
+          do servidor
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: tpDoc
+        in: query
+        description: 'Tipo do documento fiscal (valor da coluna TPDF_TIPO da TIPO_DFE: 55, 65, 91, ...). Opcional; mal-formado
+          ou inexistente = 400.'
+        schema:
+          type: string
+      - name: cClassTrib
+        in: query
+        description: Código de classificação tributária (cClassTrib, 6 dígitos). Opcional; inexistente ou fora de vigência
+          na data (no grupo da CBS) = 400.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Atividade encontrada
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Data de referência ausente ou inválida, tpDoc mal-formado/inexistente na TIPO_DFE, ou cClassTrib inexistente/fora
+            de vigência na data (no grupo da CBS)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Atividade não encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /calculadora/observabilidade/simples-nacional/erros:
+    get:
+      tags:
+      - Observabilidade - Calculadora do Simples Nacional
+      summary: Consultar descrição de erro do Simples Nacional
+      operationId: buscarErroSimplesNacional
+      parameters:
+      - name: codigo
+        in: query
+        description: 'Código do erro (ex: VSN-001)'
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Descrição do erro encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroCatalogo'
+        '404':
+          description: Código de erro não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroCatalogo'
+components:
+  schemas:
+    Erro:
+      type: object
+      required:
+      - codigo
+      - mensagem
+      properties:
+        codigo:
+          type: string
+        mensagem:
+          type: string
+        detalhes:
+          type: array
+          items:
+            type: string
+    ErroCatalogo:
+      type: object
+      required:
+      - codigo
+      - titulo
+      - descricao
+      properties:
+        codigo:
+          type: string
+        titulo:
+          type: string
+        descricao:
+          type: string
+    Versao:
+      type: object
+      properties:
+        versaoApp:
+          type: string
+        descricaoVersaoApp:
+          type: string
+        versaoDb:
+          type: string
+        descricaoVersaoDb:
+          type: string
+        dataVersaoDb:
+          type: string
+          format: date
+        ambiente:
+          type: string
+    VersaoOffline:
+      type: object
+      properties:
+        aplicacaoAtualizada:
+          type: boolean
+        dbAtualizada:
+          type: boolean
+        dataDbAtualizada:
+          type: boolean
+        versaoAplicacaoLocal:
+          type: string
+        versaoAplicacaoRemota:
+          type: string
+        versaoDbLocal:
+          type: string
+        versaoDbRemota:
+          type: string
+        dataDbLocal:
+          type: string
+        dataDbRemota:
+          type: string

@@ -7,6 +7,9 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/labstack/echo/v4"
+
+	"github.com/leo-gargitter/calculadora-rtc/internal/api"
 	"github.com/leo-gargitter/calculadora-rtc/internal/plataforma/aplicacao"
 )
 
@@ -14,7 +17,12 @@ func main() {
 	ctx, cancelar := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancelar()
 
-	if err := aplicacao.Executar(ctx, aplicacao.Opcoes{Servico: "rtc"}); err != nil {
+	if err := aplicacao.Executar(ctx, aplicacao.Opcoes{
+		Servico: "rtc",
+		ConfigurarRotas: func(e *echo.Echo) {
+			api.Novo(api.Opcoes{Rotas: api.RotasTodas()}).Registrar(e)
+		},
+	}); err != nil {
 		fmt.Fprintln(os.Stderr, "rtc:", err)
 		os.Exit(1)
 	}

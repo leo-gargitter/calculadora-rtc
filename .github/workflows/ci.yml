@@ -32,6 +32,9 @@ jobs:
           go install honnef.co/go/tools/cmd/staticcheck@latest
           "$(go env GOPATH)/bin/staticcheck" ./...
 
+      - name: paridade OpenAPI x docs/paridade.md
+        run: go test -count=1 ./internal/api -run TestParidade
+
       - name: go test -race
         run: go test -race -count=1 ./...
 

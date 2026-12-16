@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v4"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
 	logpkg "github.com/leo-gargitter/calculadora-rtc/internal/plataforma/log"
 	"github.com/leo-gargitter/calculadora-rtc/internal/plataforma/metricas"
@@ -228,5 +230,57 @@ func TestCabecalhosDeVersao(t *testing.T) {
 	}
 	if rec.Header().Get(HeaderCatalogoVersao) != "2026.1" {
 		t.Fatalf("catalogo versao=%q", rec.Header().Get(HeaderCatalogoVersao))
+	}
+}
+
+type erroComStatus struct{ status int }
+
+func (e erroComStatus) Error() string   { return "REG-029: erro de negocio" }
+func (e erroComStatus) StatusHTTP() int { return e.status }
+
+func TestMiddlewaresReconhecemErroEstruturado(t *testing.T) {
+	var saida bytes.Buffer
+	logger := logpkg.Novo(logpkg.Campos{Servico: "rtc"}, slog.LevelInfo, &saida)
+	gravador := tracetest.NewSpanRecorder()
+	tp := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(gravador))
+	m := metricas.Novas()
+
+	e := echo.New()
+	e.Use(RequestID(), Tracing(tp, "rtc"), Log(logger), Metricas(m))
+	e.POST("/erro", func(echo.Context) error { return erroComStatus{status: http.StatusUnprocessableEntity} })
+
+	rec := httptest.NewRecorder()
+	e.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/erro", nil))
+
+	linhas := strings.Split(strings.TrimSpace(saida.String()), "\n")
+	if len(linhas) != 1 {
+		t.Fatalf("esperava 1 linha de log, veio %d: %q", len(linhas), saida.String())
+	}
+	var linha map[string]any
+	if err := json.Unmarshal([]byte(linhas[0]), &linha); err != nil {
+		t.Fatalf("log inválido: %v", err)
+	}
+	if linha["status"] != float64(http.StatusUnprocessableEntity) {
+		t.Fatalf("log status=%v, esperava 422", linha["status"])
+	}
+
+	rec = httptest.NewRecorder()
+	m.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/metrics", nil))
+	if !strings.Contains(rec.Body.String(), `http_requests_total{method="POST",route="/erro",status="422"} 1`) {
+		t.Fatalf("métrica de status 422 ausente: %s", rec.Body.String())
+	}
+
+	spans := gravador.Ended()
+	if len(spans) != 1 {
+		t.Fatalf("esperava 1 span, veio %d", len(spans))
+	}
+	statusSpan := int64(0)
+	for _, attr := range spans[0].Attributes() {
+		if string(attr.Key) == "http.response.status_code" {
+			statusSpan = attr.Value.AsInt64()
+		}
+	}
+	if statusSpan != http.StatusUnprocessableEntity {
+		t.Fatalf("span status=%d, esperava 422", statusSpan)
 	}
 }
