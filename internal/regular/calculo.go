@@ -291,6 +291,19 @@ func mapaVariaveisBase() map[string]tributo.Decimal {
 	}
 }
 
+func monofasicaRegular(classe catalogo.ClassificacaoRegular, tt *catalogo.TratamentoTributario) bool {
+	if tt != nil && tt.PossuiMonofasia {
+		return true
+	}
+	if classe.IndGIBSCBSMono || classe.IndGMonofasiaPadrao || classe.IndGMonofasiaReten || classe.IndGMonofasiaRet || classe.IndGMonofasiaDiferimento {
+		return true
+	}
+	if tt != nil && strings.Contains(strings.ToLower(tt.Descricao), "monof") {
+		return true
+	}
+	return strings.Contains(strings.ToLower(classe.Descricao), "monof")
+}
+
 func (s *Servico) calcularCbsIbs(ctx context.Context, item *ItemEntrada, classe catalogo.ClassificacaoRegular,
 	tc *catalogo.TratamentoClassificacao, tt *catalogo.TratamentoTributario, data string,
 	ufCodigo, municipioCodigo int64, tributoID int64, temTributacaoRegular bool, impostoSeletivoCalculado tributo.Decimal,
@@ -298,7 +311,7 @@ func (s *Servico) calcularCbsIbs(ctx context.Context, item *ItemEntrada, classe 
 	if tt == nil || tc == nil {
 		return nil, novoErro("REG-008", "cClassTrib", "Tratamento tributário não encontrado.")
 	}
-	if tt.PossuiAjuste {
+	if tt.PossuiAjuste && !monofasicaRegular(classe, tt) {
 		return nil, novoErro("REG-023", "cClassTrib", fmt.Sprintf("Classificação tributária %s com ajuste ainda não implementada.", classe.Codigo))
 	}
 	possuiPercentualReducao := tt.PossuiPercentualReducao

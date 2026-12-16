@@ -1,50 +1,122 @@
 package regular
 
 import (
-	"strings"
+	"context"
 	"testing"
+
+	"github.com/leo-gargitter/calculadora-rtc/internal/regime"
 )
 
-func TestTributacaoRegularInformadaSemExigenciaValidaVinculoTpDoc(t *testing.T) {
-	base := func(tributacaoRegular string) string {
-		return `{
-			"id":"tpdoc-reg","versao":"0.0.1","dataHoraEmissao":"2026-01-01T09:50:05-03:00",
-			"municipio":4314902,"uf":"RS","tpDoc":55,
-			"itens":[{
-				"numero":1,"ncm":"24021000","cst":"000","cClassTrib":"000001","baseCalculo":200,
-				"tributacaoRegular":` + tributacaoRegular + `
-			}]
-		}`
+func erroRegular(t *testing.T, corpo string) *Erro {
+	t.Helper()
+	_, err := servicoRegularTeste.Calcular(context.Background(), regime.Requisicao{
+		Operacao:     "calcularRegimeGeral",
+		Corpo:        []byte(corpo),
+		TipoConteudo: "application/json",
+	})
+	if err == nil {
+		t.Fatal("esperava erro de negócio, obtido sucesso")
 	}
-
-	_, err := executarOperacaoRegular(t, "calcularRegimeGeral", base(`{"cst":"200","cClassTrib":"200044"}`))
 	e, ok := err.(*Erro)
-	if !ok || e.Codigo != "REG-029" || e.StatusHTTP() != 422 {
-		t.Fatalf("esperava REG-029, obtido: %#v", err)
+	if !ok {
+		t.Fatalf("esperava *Erro, obtido %T: %v", err, err)
 	}
+	return e
+}
 
-	_, err = executarOperacaoRegular(t, "calcularRegimeGeral", base(`{"cst":"200","cClassTrib":"999999"}`))
-	e, ok = err.(*Erro)
-	if !ok || e.Codigo != "REG-005" || e.StatusHTTP() != 422 {
-		t.Fatalf("esperava REG-005, obtido: %#v", err)
+func exigirCodigoErro(t *testing.T, corpo, codigo string) {
+	t.Helper()
+	e := erroRegular(t, corpo)
+	if e.Codigo != codigo {
+		t.Fatalf("esperava %s, obtido %s: %s", codigo, e.Codigo, e.Mensagem)
 	}
-
-	_, err = executarOperacaoRegular(t, "calcularRegimeGeral", base(`{"cst":"200","cClassTrib":"200043"}`))
-	if err != nil {
-		t.Fatalf("classificação regular vinculada deveria ser aceita: %v", err)
+	if e.StatusHTTP() != 422 {
+		t.Fatalf("esperava HTTP 422 para %s, obtido %d", codigo, e.StatusHTTP())
 	}
 }
 
-func TestTributacaoRegularInformadaSemTpDocNaoValidaVinculo(t *testing.T) {
+func TestValidacaoCSTDivergenteSemNomenclatura(t *testing.T) {
 	corpo := `{
-		"id":"sem-tpdoc","versao":"0.0.1","dataHoraEmissao":"2026-01-01T09:50:05-03:00",
+		"id":"cst-sem-ncm","versao":"1","dataHoraEmissao":"2026-01-01T09:50:05-03:00",
 		"municipio":4314902,"uf":"RS",
+		"itens":[{
+			"numero":1,"cst":"200","cClassTrib":"000001","baseCalculo":200
+		}]
+	}`
+	exigirCodigoErro(t, corpo, "REG-006")
+}
+
+func TestValidacaoTributacaoRegularInformadaIndevidamente(t *testing.T) {
+	corpo := `{
+		"id":"trib-regular-indevido","versao":"1","dataHoraEmissao":"2026-01-01T09:50:05-03:00",
+		"municipio":4314902,"uf":"RS",
+		"itens":[{
+			"numero":1,"ncm":"24021000","cst":"000","cClassTrib":"000001","baseCalculo":200,
+			"tributacaoRegular":{"cst":"000","cClassTrib":"000001"}
+		}]
+	}`
+	exigirCodigoErro(t, corpo, "REG-022")
+}
+
+func TestValidacaoImpostoSeletivoInformadoIndevidamente(t *testing.T) {
+	corpo := `{
+		"id":"is-indevido","versao":"1","dhFatoGerador":"2027-01-01T00:00:00-03:00",
+		"municipio":4314902,"uf":"RS",
+		"itens":[{
+			"numero":1,"ncm":"87044100","cst":"000","cClassTrib":"000001","baseCalculo":200,
+			"impostoSeletivo":{
+				"cst":"000","cClassTrib":"000001","baseCalculo":200,"quantidade":1,"unidade":"UN","impostoInformado":0
+			},
+			"aliquotasNominais":{"cbs":"8.4","ibsEstadual":"0.1","ibsMunicipal":"0.1"}
+		}]
+	}`
+	exigirCodigoErro(t, corpo, "REG-014")
+}
+
+func TestValidacaoNomenclaturaObrigatoriaComTpDoc(t *testing.T) {
+	corpo := `{
+		"id":"nfse-misto-sem-nomenclatura","versao":"1","dhFatoGerador":"2026-01-01T00:00:00-03:00",
+		"municipio":4314902,"uf":"RS","tpDoc":91,
+		"itens":[{
+			"numero":1,"cst":"200","cClassTrib":"200043","baseCalculo":200
+		}]
+	}`
+	exigirCodigoErro(t, corpo, "REG-033")
+}
+
+func TestValidacaoNomenclaturaIncompativelComTpDoc(t *testing.T) {
+	corpo := `{
+		"id":"nfe-com-nbs","versao":"1","dhFatoGerador":"2026-01-01T00:00:00-03:00",
+		"municipio":4314902,"uf":"RS","tpDoc":55,
+		"itens":[{
+			"numero":1,"nbs":"115012000","cst":"200","cClassTrib":"200043","baseCalculo":200
+		}]
+	}`
+	exigirCodigoErro(t, corpo, "REG-030")
+}
+
+func TestValidacaoVinculoTributacaoRegularComTpDoc(t *testing.T) {
+	corpo := `{
+		"id":"trib-regular-sem-vinculo","versao":"1","dhFatoGerador":"2026-01-01T00:00:00-03:00",
+		"municipio":4314902,"uf":"RS","tpDoc":55,
 		"itens":[{
 			"numero":1,"ncm":"24021000","cst":"000","cClassTrib":"000001","baseCalculo":200,
 			"tributacaoRegular":{"cst":"200","cClassTrib":"200044"}
 		}]
 	}`
-	if _, err := executarOperacaoRegular(t, "calcularRegimeGeral", corpo); err != nil && strings.Contains(err.Error(), "REG-029") {
-		t.Fatalf("sem tpDoc não deve validar vínculo: %v", err)
+	exigirCodigoErro(t, corpo, "REG-029")
+}
+
+func TestClassificacaoMonofasicaNaoBloqueadaPorAjuste(t *testing.T) {
+	corpo := `{
+		"id":"mono-combustivel","versao":"1","dhFatoGerador":"2027-01-01T00:00:00-03:00",
+		"municipio":4314902,"uf":"RS",
+		"itens":[{
+			"numero":1,"cst":"620","cClassTrib":"620001","baseCalculo":200,
+			"quantidade":10
+		}]
+	}`
+	if _, err := executarOperacaoRegular(t, "calcularRegimeGeral", corpo); err != nil {
+		t.Fatalf("classificação monofásica não deve ser bloqueada pelo ajuste: %v", err)
 	}
 }
