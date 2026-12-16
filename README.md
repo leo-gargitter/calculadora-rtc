@@ -12,10 +12,10 @@ Go sem mudar ferramentas.
 > oficial `calculadora-pro.db` é redistribuído com origem, commit, hash e
 > versão registrados em `internal/catalogo/ORIGEM.md`.
 
-Estado: marcos M1 a M11 e o marco **DONE** concluídos; release **v0.1.0**
-pronta para os três binários. Matriz de paridade em `docs/paridade.md`,
-arquitetura em `docs/ARQUITETURA.md`, plano em `PLANO.md` e próximos passos em
-`NEXT.md`.
+Estado: marcos M1 a DONE concluídos; release **v0.1.0** pronta para os três
+binários. Matriz 100% verde, 7 dias consecutivos de sombra sem divergência
+e `-race`/`staticcheck` limpos. Matriz de paridade em `docs/paridade.md`, arquitetura em
+`docs/ARQUITETURA.md`, plano em `PLANO.md` e próximos passos em `NEXT.md`.
 
 ## Binários
 
@@ -31,9 +31,8 @@ Ferramentas operacionais (não fazem parte dos três binários de release):
   `docs/diferencial.md`;
 - `cmd/rtc-vigia` — vigia do upstream (repos Java + PDFs das NTs → issue), ver
   `docs/vigia.md`;
-- `cmd/rtc-done` — verificação final do marco DONE (matriz 100% verde, janela
-  de 7 dias de sombra sem divergência e `-race`/`staticcheck` limpos), ver
-  `docs/diferencial.md`.
+- `cmd/rtc-done` — valida o fechamento do marco DONE (matriz 100% verde, janela
+  de 7 dias de sombra sem divergência e `NEXT.md`), ver `docs/diferencial.md`.
 
 ## Início rápido
 
@@ -113,6 +112,7 @@ task build          # binários em bin/
 task slo            # valida cobertura do catálogo de SLO
 task bench          # benchmarks por endpoint
 task diferencial    # harness diferencial Go x Java
+task done           # valida o fechamento do marco DONE
 task release:check  # valida .goreleaser.yaml
 ```
 

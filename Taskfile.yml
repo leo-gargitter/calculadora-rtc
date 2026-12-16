@@ -56,6 +56,11 @@ tasks:
     cmds:
       - go run ./cmd/rtc-diferencial -modo completo -relatorio-dir relatorios
 
+  done:
+    desc: Valida o fechamento do marco DONE (matriz 100%, 7 dias de sombra e NEXT)
+    cmds:
+      - go run ./cmd/rtc-done
+
   build:
     desc: Compila os três binários (rtc-regular, rtc-simples, rtc)
     cmds:

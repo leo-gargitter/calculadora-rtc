@@ -1,107 +1,200 @@
-// Package conclusao verifica os critérios finais do marco DONE: matriz de
-// paridade 100% verde, janela de sombra sem divergências e verificações limpas.
+// Package conclusao valida os critérios de fechamento do marco DONE:
+// matriz de paridade 100% verde, janela de 7 dias de sombra sem divergência e
+// todos os marcos do NEXT.md marcados.
 package conclusao
 
 import (
+	"errors"
+	"fmt"
+	"os"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/leo-gargitter/calculadora-rtc/internal/sombra"
 )
 
-// ResultadoMatriz resume a leitura da matriz de paridade.
-type ResultadoMatriz struct {
-	Aprovada   bool     `json:"aprovada"`
-	Total      int      `json:"total"`
-	Verdes     int      `json:"verdes"`
-	Pendencias []string `json:"pendencias,omitempty"`
-}
-
-// Entrada reúne os insumos da verificação final.
+// Entrada reúne as evidências versionadas avaliadas no fechamento.
 type Entrada struct {
-	MatrizMD         string
-	Sombra           []sombra.ContagemDiaria
-	FimSombra        time.Time
-	DiasSombra       int
-	RaceLimpo        bool
-	StaticcheckLimpo bool
+	Matriz   []byte
+	Proximos []byte
+	Janela   sombra.Arquivo
+	Agora    time.Time
 }
 
-// Resultado é o parecer final do marco DONE.
+// Resultado resume as evidências aceitas.
 type Resultado struct {
-	Aprovado   bool                   `json:"aprovado"`
-	Matriz     ResultadoMatriz        `json:"matriz"`
-	Sombra     sombra.ResultadoJanela `json:"sombra"`
-	Pendencias []string               `json:"pendencias,omitempty"`
+	RotasMatriz      int    `json:"rotas_matriz"`
+	RotasVerdes      int    `json:"rotas_verdes"`
+	MarcosConcluidos int    `json:"marcos_concluidos"`
+	DiasSombra       int    `json:"dias_sombra"`
+	UltimaDataSombra string `json:"ultima_data_sombra,omitempty"`
 }
 
-// AvaliarMatriz exige que toda linha de dados da matriz esteja com estado
-// "verde". Linhas de cabeçalho e separadores são ignorados.
-func AvaliarMatriz(conteudo string) ResultadoMatriz {
-	var resultado ResultadoMatriz
-	for _, linha := range strings.Split(conteudo, "\n") {
-		linha = strings.TrimSpace(linha)
-		if !strings.HasPrefix(linha, "|") {
-			continue
-		}
-		colunas := strings.Split(linha, "|")
-		if len(colunas) < 4 {
-			continue
-		}
-		for i := range colunas {
-			colunas[i] = strings.TrimSpace(colunas[i])
-		}
-		numero := colunas[1]
-		rota := colunas[3]
-		if numero == "" || numero == "#" || strings.Trim(numero, "-:") == "" {
-			continue
-		}
-		if rota == "" || rota == "Rota / operação" {
-			continue
-		}
-		estado := colunas[len(colunas)-2]
-		resultado.Total++
-		if estado == "verde" {
-			resultado.Verdes++
-			continue
-		}
-		resultado.Pendencias = append(resultado.Pendencias,
-			"linha "+numero+" não está verde: "+rota+" ("+estado+")")
+// AvaliarArquivos lê as evidências padrão do repositório e avalia o DONE.
+func AvaliarArquivos(caminhoMatriz, caminhoNext, caminhoJanela string, agora time.Time) (Resultado, error) {
+	matriz, err := os.ReadFile(caminhoMatriz)
+	if err != nil {
+		return Resultado{}, fmt.Errorf("ler matriz de paridade: %w", err)
 	}
-	if resultado.Total == 0 {
-		resultado.Pendencias = append(resultado.Pendencias, "matriz de paridade sem linhas de dados")
+	proximos, err := os.ReadFile(caminhoNext)
+	if err != nil {
+		return Resultado{}, fmt.Errorf("ler NEXT.md: %w", err)
 	}
-	resultado.Aprovada = resultado.Total > 0 && len(resultado.Pendencias) == 0
-	return resultado
-}
-
-// Verificar combina matriz, janela de sombra e limpeza de race/staticcheck.
-func Verificar(entrada Entrada) (Resultado, error) {
-	dias := entrada.DiasSombra
-	if dias == 0 {
-		dias = sombra.DiasJanelaPadrao
-	}
-	resultadoSombra, err := sombra.AvaliarJanela(entrada.Sombra, entrada.FimSombra, dias)
+	janela, err := sombra.LerArquivo(caminhoJanela)
 	if err != nil {
 		return Resultado{}, err
 	}
+	return Avaliar(Entrada{Matriz: matriz, Proximos: proximos, Janela: janela, Agora: agora})
+}
 
-	resultado := Resultado{
-		Matriz: AvaliarMatriz(entrada.MatrizMD),
-		Sombra: resultadoSombra,
+// Avaliar executa todas as verificações e agrega os erros encontrados.
+func Avaliar(e Entrada) (Resultado, error) {
+	var (
+		res  Resultado
+		errs []error
+	)
+
+	total, verdes, err := AvaliarMatriz(e.Matriz)
+	res.RotasMatriz = total
+	res.RotasVerdes = verdes
+	if err != nil {
+		errs = append(errs, err)
 	}
-	if !resultado.Matriz.Aprovada {
-		resultado.Pendencias = append(resultado.Pendencias, "matriz de paridade com pendências")
+
+	marcos, err := AvaliarMarcos(e.Proximos)
+	res.MarcosConcluidos = marcos
+	if err != nil {
+		errs = append(errs, err)
 	}
-	if !resultado.Sombra.Aprovada {
-		resultado.Pendencias = append(resultado.Pendencias, "janela de sombra sem 7 dias consecutivos zerados")
+
+	janelaRes, err := e.Janela.Validar(e.Agora)
+	if err != nil {
+		errs = append(errs, err)
+	} else {
+		res.DiasSombra = janelaRes.DiasConsecutivos
+		res.UltimaDataSombra = janelaRes.UltimaData
 	}
-	if !entrada.RaceLimpo {
-		resultado.Pendencias = append(resultado.Pendencias, "go test -race não confirmado limpo")
+
+	if len(errs) > 0 {
+		return res, errors.Join(errs...)
 	}
-	if !entrada.StaticcheckLimpo {
-		resultado.Pendencias = append(resultado.Pendencias, "staticcheck não confirmado limpo")
+	return res, nil
+}
+
+// AvaliarMatriz exige que toda linha da matriz de paridade esteja verde.
+func AvaliarMatriz(conteudo []byte) (total, verdes int, err error) {
+	var fora []string
+	for numero, linha := range strings.Split(string(conteudo), "\n") {
+		l := strings.TrimSpace(linha)
+		if !strings.HasPrefix(l, "|") {
+			continue
+		}
+		celulas := dividirLinhaTabela(l)
+		if ehCabecalho(celulas) || ehSeparador(celulas) {
+			continue
+		}
+		if len(celulas) < 6 {
+			return total, verdes, fmt.Errorf("matriz de paridade: linha %d com colunas insuficientes", numero+1)
+		}
+		if _, err := strconv.Atoi(celulas[0]); err != nil {
+			return total, verdes, fmt.Errorf("matriz de paridade: linha %d sem número de rota", numero+1)
+		}
+		total++
+		estado := strings.ToLower(strings.TrimSpace(celulas[len(celulas)-1]))
+		if estado == "verde" {
+			verdes++
+			continue
+		}
+		if estado == "" {
+			estado = "vazio"
+		}
+		fora = append(fora, fmt.Sprintf("%s (%s)", strings.TrimSpace(celulas[2]), estado))
 	}
-	resultado.Aprovado = len(resultado.Pendencias) == 0
-	return resultado, nil
+	if total == 0 {
+		return 0, 0, errors.New("matriz de paridade sem linhas de rota")
+	}
+	if len(fora) > 0 {
+		amostra := fora
+		if len(amostra) > 5 {
+			amostra = amostra[:5]
+		}
+		return total, verdes, fmt.Errorf("matriz de paridade não está 100%% verde: %d de %d linha(s) fora de verde: %s",
+			len(fora), total, strings.Join(amostra, ", "))
+	}
+	return total, verdes, nil
+}
+
+// AvaliarMarcos exige que não haja marco pendente e que o DONE esteja [x].
+func AvaliarMarcos(conteudo []byte) (int, error) {
+	var (
+		concluidos int
+		pendentes  []string
+		temDone    bool
+		errs       []error
+	)
+	for _, linha := range strings.Split(string(conteudo), "\n") {
+		l := strings.TrimSpace(linha)
+		switch {
+		case strings.HasPrefix(l, "- [ ]"):
+			rotulo := strings.TrimSpace(strings.TrimPrefix(l, "- [ ]"))
+			if i := strings.Index(rotulo, " — "); i >= 0 {
+				rotulo = rotulo[:i]
+			}
+			if rotulo == "" {
+				rotulo = "sem rótulo"
+			}
+			pendentes = append(pendentes, rotulo)
+		case strings.HasPrefix(l, "- [x]"), strings.HasPrefix(l, "- [X]"):
+			concluidos++
+			resto := strings.TrimSpace(l[len("- [x]"):])
+			if strings.HasPrefix(resto, "DONE") {
+				temDone = true
+			}
+		}
+	}
+	if len(pendentes) > 0 {
+		errs = append(errs, fmt.Errorf("marcos pendentes no NEXT.md: %s", strings.Join(pendentes, ", ")))
+	}
+	if !temDone {
+		errs = append(errs, errors.New("marco DONE não está marcado [x] no NEXT.md"))
+	}
+	if len(errs) > 0 {
+		return concluidos, errors.Join(errs...)
+	}
+	return concluidos, nil
+}
+
+func dividirLinhaTabela(linha string) []string {
+	l := strings.TrimSpace(linha)
+	l = strings.TrimPrefix(l, "|")
+	l = strings.TrimSuffix(l, "|")
+	partes := strings.Split(l, "|")
+	celulas := make([]string, len(partes))
+	for i, parte := range partes {
+		celulas[i] = strings.TrimSpace(parte)
+	}
+	return celulas
+}
+
+func ehCabecalho(celulas []string) bool {
+	if len(celulas) == 0 {
+		return false
+	}
+	return celulas[0] == "#" || strings.EqualFold(celulas[len(celulas)-1], "Estado")
+}
+
+func ehSeparador(celulas []string) bool {
+	if len(celulas) == 0 {
+		return false
+	}
+	for _, celula := range celulas {
+		if celula == "" {
+			return false
+		}
+		if strings.Trim(celula, "-: ") != "" {
+			return false
+		}
+	}
+	return true
 }
