@@ -166,3 +166,17 @@ Tudo que hoje é erro de negócio vira código estável (`REG-0xx`, `SIMPLES-0xx
 2. Um único banco oficial para os dois (recomendado) — ok?
 3. Os dois Java ficam no ar como oráculo até paridade (recomendado) — ok?
 4. Começar pelo `simples` (menor, ganha confiança antes do regular) — ok?
+
+## 12. Adendos recomendados (sugestões para fechar o escopo)
+
+1. **Matriz de paridade executável** (`docs/paridade.md`): uma linha por endpoint/operação × regime, com o caso de teste diferencial que a cobre e o estado (pendente/verde). Um endpoint só é considerado migrado quando a linha estiver verde — e o CI falha se aparecer endpoint do OpenAPI sem linha.
+2. **Determinismo nos testes**: relógio injetável (nunca `time.Now()` em regra de vigência) e versão de catálogo fixa por teste. Sem isso o corpus diferencial fica instável na virada de competência.
+3. **Catálogo único de erros**: tabela `código → HTTP status → mensagem` copiada dos Java (ex.: `REG-0xx`, `SIMPLES-0xx`), com teste que garante que o Go devolve exatamente o mesmo código para o mesmo caso. Mensagem pode mudar de idioma? não — igual.
+4. **Defesas de entrada**: limite de corpo no Echo (`BodyLimit`, ex. 5 MB para XML), timeouts de leitura/escrita, `recover` com resposta JSON, rate limit básico por IP; banco sempre `mode=ro&immutable=1`.
+5. **Versionamento visível**: `/api/...` como nos Java + header `X-Catalogo-Versao` e `X-Service-Version` em toda resposta; `/version` confirma. O MCP registra no relatório qual versão do motor respondeu.
+6. **Vigília do upstream**: job semanal que compara os repos Java da Receita e as NTs no portal (hash dos PDFs) e abre issue no `calculadora-rtc` quando algo muda — para não descobrirmos uma NT nova por acaso.
+7. **Benchmarks e SLO**: `go test -bench` por endpoint no CI (mesmos casos do MCP) e meta de p95 por operação; comparar com o Java antes de desligá-lo.
+8. **Atribuição**: `NOTICE` com a licença MIT da RFB e links dos dois repos originais; README declara que é derivado/reescrito. (MIT exige manter o copyright.)
+9. **Meta de aceite final**: 100% das linhas da matriz de paridade verdes + zero divergência em 7 dias de execução em sombra no MCP + `go test -race` e `staticcheck` limpos nos três binários.
+10. **Ritmo**: marcos em `NEXT.md` como no `danfse-conformidade`, loop contínuo do devloop com verificação (build/vet/test + grep do marco) e PRs pequenos — mesma esteira que já está rodando.
+
