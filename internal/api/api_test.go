@@ -231,6 +231,24 @@ func TestConsultaCatalogoDeErros(t *testing.T) {
 	}
 }
 
+func TestTodoCodigoDoCatalogoConsultavelPelaAPI(t *testing.T) {
+	e := echoTeste(Opcoes{Servico: "rtc"})
+	for _, esperado := range erros.Listar() {
+		caminho := "/api/calculadora/observabilidade/erros?codigo=" + esperado.Codigo
+		rec := requisitar(e, http.MethodGet, caminho, "")
+		if rec.Code != http.StatusOK {
+			t.Fatalf("código %s: status=%d body=%s", esperado.Codigo, rec.Code, rec.Body.String())
+		}
+		var obtido erros.Descricao
+		if err := json.Unmarshal(rec.Body.Bytes(), &obtido); err != nil {
+			t.Fatalf("código %s: json inválido: %v", esperado.Codigo, err)
+		}
+		if obtido.Codigo != esperado.Codigo {
+			t.Fatalf("código %s: obtido %s", esperado.Codigo, obtido.Codigo)
+		}
+	}
+}
+
 func rotasOpenAPI(t *testing.T) map[string]bool {
 	t.Helper()
 	conteudo, err := os.ReadFile(filepath.Join("..", "..", "openapi.yaml"))
