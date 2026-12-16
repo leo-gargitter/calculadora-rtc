@@ -60,7 +60,8 @@ Go só compila o que é importado: `cmd/rtc-regular` importa `regular`, `cmd/rtc
 | validação | `go-playground/validator` no binder do Echo + checagens explícitas | espelha o Bean Validation do Java, mensagens → códigos estáveis |
 | config | env vars + `config.yaml` opcional | 12-factor; sem framework |
 | log | `log/slog` (stdlib) | estruturado, sem dependência |
-| métricas | `/metrics` Prometheus (`prometheus/client_golang`) | opcional, mesmo padrão dos Java |
+| métricas | `/metrics` Prometheus (`prometheus/client_golang`), middleware próprio no Echo | mesmo padrão dos Java (`/actuator/prometheus`) |
+| traces | **OpenTelemetry** (`go.opentelemetry.io/otel` + OTLP) | os Java já usam spring-boot-starter-opentelemetry + OTLP; span por request e por etapa de cálculo |
 | cache | LRU em memória com TTL (`hashicorp/golang-lru/v2`) | catálogo/classificação; substitui Caffeine |
 | testes | `testing` + `httptest` (Echo), golden files, `-race` | sem framework de assert obrigatório |
 | build | `Taskfile.yml` + GoReleaser | padrão dos outros repos do Leo |
@@ -68,7 +69,56 @@ Go só compila o que é importado: `cmd/rtc-regular` importa `regular`, `cmd/rtc
 
 Echo entra como camada HTTP fina: handlers só traduzem HTTP↔`regime.Requisicao`, sem regra de negócio. Os erros de negócio saem pelo `HTTPErrorHandler` do Echo com o mesmo JSON `{codigo, mensagem, detalhes}` dos Java.
 
-## 5. O que é comum e vale unificar (evidência nos repos)
+
+## 5. Observabilidade: logs, métricas e traces
+
+O Java já traz OpenTelemetry (`spring-boot-starter-opentelemetry` + exportador OTLP) e expõe Prometheus (`/actuator/prometheus`). No Go mantemos o mesmo trio, com Molde igual: tudo por env, sem agente proprietário.
+
+### 5.1 Logs (`log/slog`, JSON no stdout)
+
+Campos fixos em **todo** log:
+`ts` (RFC3339Nano), `level`, `msg`, `service` (`rtc-regular`/`rtc-simples`/`rtc`), `version` (git sha + tag), `catalogo_versao`, `request_id`, `trace_id`, `span_id`, `route`, `regime`, `op_id`.
+
+- **Uma linha por requisição** no nível `info` (método, rota, status, `duration_ms`, `request_id`), sem corpo.
+- **Sem PII**: nunca logar XML/JSON de entrada em produção; CPF/CNPJ/chave de acesso aparecem só como `sha256` curto ou mascarados (`***.456.789-**`). Um helper `log.Safe(doc)` para isso.
+- `debug` sob env (`LOG_LEVEL=debug`) para quem está investigando; `warn` para erro de negócio esperado (4xx); `error` para 5xx com `error_code` e stack só em debug.
+- Exceções de negócio não geram stack trace nem log `error` — viram `warn` com o código estável (`REG-0xx`/`SIMPLES-0xx`), porque são resposta normal.
+
+### 5.2 Métricas (Prometheus em `/metrics`)
+
+| métrica | tipo | labels |
+|---|---|---|
+| `http_requests_total` | counter | `route`, `method`, `status` |
+| `http_request_duration_seconds` | histogram | `route`, `method` |
+| `calc_requests_total` | counter | `regime`, `operacao`, `resultado` |
+| `calc_duration_seconds` | histogram | `regime`, `operacao` |
+| `catalogo_consultas_total` | counter | `tipo` (ncm, nbs, classificacao, aliquota) |
+| `catalogo_consulta_duration_seconds` | histogram | `tipo` |
+| `cache_ops_total` | counter | `resultado` (hit/miss) |
+| `build_info` | gauge | `version`, `commit`, `catalogo_versao` |
+| `db_up` | gauge | — |
+
+Labels sempre de conjunto fechado (rota normalizada, nunca URL crua com id).
+
+### 5.3 Traces (OpenTelemetry, OTLP)
+
+- `traceparent` W3C aceito na entrada e propagado nas chamadas internas; `request_id` vai como atributo.
+- Um span por requisição (`http.server`) e spans filhos: `catalogo.consultar`, `catalogo.classificar`, `tributo.calcular`, `regime.calcular`, `xml.parse`.
+- Atributos permitidos: `regime`, `operacao`, `catalogo_versao`, `resultado` (ok/erro), `error_code`. **Sem payload nem documento**.
+- Exportador OTLP configurável (`OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME`); sem endpoint configurado, o tracer é noop (não atrapalha teste nem dev).
+- Middleware Echo próprio (fino) chamando `otelhttp`/`otel.Tracer`.
+
+### 5.4 Health e versão
+
+- `GET /health/live` — processo vivo, sem tocar banco.
+- `GET /health/ready` — banco abre, catálogo carrega, schema compatível; devolve `{status, catalogo_versao, db}`.
+- `GET /version` — `{version, commit, data_build, go, catalogo_versao}` (injetado por ldflags no GoReleaser).
+
+### 5.5 Privacidade
+
+Nada de documento fiscal em log, métrica ou trace. Se precisar correlacionar um caso, usar `op_id` + hash do XML. Retenção de log fica no coletor (fora do binário), e o serviço só escreve em stdout.
+
+## 6. O que é comum e vale unificar (evidência nos repos)
 
 | duplicado hoje | vai para |
 |---|---|
@@ -78,13 +128,13 @@ Echo entra como camada HTTP fina: handlers só traduzem HTTP↔`regime.Requisica
 | Cache (`CacheSpecs`, `CaffeineCacheConfig`) | `internal/plataforma/cache` |
 | Config `application*.yml`, versão/offline | `internal/plataforma/config` + `internal/versao` |
 
-## 6. Contrato de API
+## 7. Contrato de API
 
 - Mesmas rotas e mesmos JSONs dos serviços Java (`/api/...`), para o `calculadora-rtc-mcp` apontar para o Go sem mudar tool nenhuma.
 - OpenAPI gerado a partir do mesmo documento servido pelos Java; teste de contrato no CI (respostas validadas contra o schema).
 - Prefixos estáveis por área (`/api/calculadora`, `/api/base-calculo`, `/api/xml`, `/api/simples`, ...) — nada de renomear campo para "arrumar".
 
-## 7. Como provar paridade (o ponto crítico)
+## 8. Como provar paridade (o ponto crítico)
 
 Reescrever cálculo tributário só se aceita com oráculo. Estratégia em três camadas:
 
@@ -94,7 +144,7 @@ Reescrever cálculo tributário só se aceita com oráculo. Estratégia em três
 
 Tudo que hoje é erro de negócio vira código estável (`REG-0xx`, `SIMPLES-0xx`), mesma forma de exceção.
 
-## 8. Ordem de migração (proposta)
+## 9. Ordem de migração (proposta)
 
 1. `catalogo` + `plataforma` + `api` esqueleto — catálogo único, health, versão.
 2. `tributo` — decimais, base de cálculo, CBS/IBS/IS, reduções, vigência.
@@ -102,7 +152,7 @@ Tudo que hoje é erro de negócio vira código estável (`REG-0xx`, `SIMPLES-0xx
 4. `regular` — o grande (55k linhas); subdividir por área (cálculo, base, XML, pedágio, dados abertos, NFS-e).
 5. Binário único `rtc`, MCP apontando para ele, serviço Java desligado (só reativado se divergência).
 
-## 9. Riscos e mitigação
+## 10. Riscos e mitigação
 
 - **Arredondamento decimal** (BigDecimal × Go): representação própria com escala explícita; testes de propriedade; diferencial obrigatório.
 - **Serialização Jackson** (ordem/omitir nulos/datas): JSON de saída montado com structs fixas e testes de contrato; nunca `map[string]any`.
@@ -110,7 +160,7 @@ Tudo que hoje é erro de negócio vira código estável (`REG-0xx`, `SIMPLES-0xx
 - **Schema do catálogo**: um único arquivo oficial; se o Simples usa menos tabelas, não copiar o banco, compartilhar o mesmo.
 - **Escopo**: DANFSe/PDF e simulador web **fora** — ficam como estão.
 
-## 10. Decisões que preciso que você aprove
+## 11. Decisões que preciso que você aprove
 
 1. Nome do repo/binários: `calculadora-rtc` com `rtc-regular`, `rtc-simples`, `rtc`? Ou outro nome?
 2. Um único banco oficial para os dois (recomendado) — ok?
