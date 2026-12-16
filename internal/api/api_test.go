@@ -205,6 +205,16 @@ func TestConsultaCatalogoDeErros(t *testing.T) {
 		t.Fatalf("descrição=%+v", d)
 	}
 
+	for _, codigo := range []string{"CAL-007", "CAL-999", "VAL-004"} {
+		rec = requisitar(e, http.MethodGet, "/api/calculadora/observabilidade/erros?codigo="+codigo, "")
+		if rec.Code != http.StatusOK {
+			t.Fatalf("código %s: status=%d body=%s", codigo, rec.Code, rec.Body.String())
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &d); err != nil || d.Codigo != codigo {
+			t.Fatalf("descrição %s inesperada: %+v err=%v", codigo, d, err)
+		}
+	}
+
 	if rec := requisitar(e, http.MethodGet, "/api/calculadora/observabilidade/erros?codigo=NAO-1", ""); rec.Code != http.StatusNotFound {
 		t.Fatalf("desconhecido status=%d", rec.Code)
 	}
