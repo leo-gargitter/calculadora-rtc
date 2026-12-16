@@ -681,6 +681,7 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 	}
 
 	ibscbs := s.montarIBSCBS(ctx, item, resultadoCBS, resultadoIBSUF, resultadoIBSMun, ctxOp.TpEnteGov, data, transferenciaCBS, ctxOp.PRedutor, ctxOp.UFSigla)
+	ibscbs.GCredPresOper = calcularCreditoPresumidoOperacao(classePrincipal, baseCalculoItem, ctxOp.Ano)
 	if memoriaClasseID > 0 {
 		if memoria, errM := s.montarMemoriaCbsIbs(ctx, memoriaClasseID, memoriaTratamentoID, data, item, baseItem, resultadoCBS, resultadoIBSUF, resultadoIBSMun); errM == nil {
 			ibscbs.MemoriaCalculo = memoria

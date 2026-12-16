@@ -161,12 +161,13 @@ type ImpostoSeletivoSaida struct {
 }
 
 type IBSCBSSaida struct {
-	CST            string               `json:"CST,omitempty"`
-	CClassTrib     string               `json:"cClassTrib,omitempty"`
-	IndDoacao      *int                 `json:"indDoacao,omitempty"`
-	GIBSCBS        *GrupoIBSCBSSaida    `json:"gIBSCBS,omitempty"`
-	GIBSCBSMono    *MonofasiaSaida      `json:"gIBSCBSMono,omitempty"`
-	MemoriaCalculo *MemoriaCalculoSaida `json:"memoriaCalculo,omitempty"`
+	CST            string                         `json:"CST,omitempty"`
+	CClassTrib     string                         `json:"cClassTrib,omitempty"`
+	IndDoacao      *int                           `json:"indDoacao,omitempty"`
+	GIBSCBS        *GrupoIBSCBSSaida              `json:"gIBSCBS,omitempty"`
+	GIBSCBSMono    *MonofasiaSaida                `json:"gIBSCBSMono,omitempty"`
+	GCredPresOper  *CreditoPresumidoOperacaoSaida `json:"gCredPresOper,omitempty"`
+	MemoriaCalculo *MemoriaCalculoSaida           `json:"memoriaCalculo,omitempty"`
 }
 
 type GrupoIBSCBSSaida struct {
