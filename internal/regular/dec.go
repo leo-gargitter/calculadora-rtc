@@ -34,10 +34,6 @@ func decTextoOuZero(texto string) tributo.Decimal {
 	return d
 }
 
-func ptrDec(d tributo.Decimal) *tributo.Decimal {
-	return &d
-}
-
 func decValor(v *tributo.Decimal) tributo.Decimal {
 	if v == nil {
 		return decZero()
@@ -71,16 +67,8 @@ func fmtMoeda(d tributo.Decimal) string {
 	return d.Arredondar(2).String()
 }
 
-func fmtMoedaPtr(d *tributo.Decimal) string {
-	return fmtMoeda(decValor(d))
-}
-
 func fmtAliquota(d tributo.Decimal) string {
 	return d.FormatarAliquota()
-}
-
-func fmtAliquotaPtr(d *tributo.Decimal) string {
-	return fmtAliquota(decValor(d))
 }
 
 func fmtQuantidade(d tributo.Decimal) string {

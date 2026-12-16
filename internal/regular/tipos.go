@@ -57,18 +57,18 @@ type CompraGovernamentalInput struct {
 }
 
 type ItemEntrada struct {
-	Numero            *int                    `json:"numero"`
-	NCM               string                  `json:"ncm"`
-	NBS               string                  `json:"nbs"`
-	CST               string                  `json:"cst"`
-	CClassTrib        string                  `json:"cClassTrib"`
-	BaseCalculo       *TextoDecimal           `json:"baseCalculo"`
-	Quantidade        *TextoDecimal           `json:"quantidade"`
-	Unidade           string                  `json:"unidade"`
-	ImpostoSeletivo   *ImpostoSeletivoEntrada `json:"impostoSeletivo"`
-	TributacaoRegular *TributacaoRegularInput `json:"tributacaoRegular"`
-	AliquotasNominais *AliquotasNominaisInput `json:"aliquotasNominais"`
-	GComponentesBC    json.RawMessage         `json:"gComponentesBC,omitempty"`
+	Numero            *int                         `json:"numero"`
+	NCM               string                       `json:"ncm"`
+	NBS               string                       `json:"nbs"`
+	CST               string                       `json:"cst"`
+	CClassTrib        string                       `json:"cClassTrib"`
+	BaseCalculo       *TextoDecimal                `json:"baseCalculo"`
+	Quantidade        *TextoDecimal                `json:"quantidade"`
+	Unidade           string                       `json:"unidade"`
+	ImpostoSeletivo   *ImpostoSeletivoEntrada      `json:"impostoSeletivo"`
+	TributacaoRegular *TributacaoRegularInput      `json:"tributacaoRegular"`
+	AliquotasNominais *AliquotasNominaisInput      `json:"aliquotasNominais"`
+	GComponentesBC    *ComponentesBaseCalculoInput `json:"gComponentesBC,omitempty"`
 }
 
 type TributacaoRegularInput struct {

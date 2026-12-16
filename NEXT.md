@@ -10,7 +10,7 @@ O loop contínuo pega o primeiro `[ ]` e enfileira no devloop; o marco só fecha
 - [x] M5 — internal/simples: cálculo do Simples Nacional (anexos, repartição, IBS/CBS no Simples) + harness diferencial mínimo contra o Java
 - [x] M6 — internal/simples: atividade do Simples e demais rotas do serviço Java; matriz do Simples verde
 - [x] M7 — internal/regular: cálculo de tributos (CBS/IBS/IS) e endpoints de cálculo; diferencial contra o Java
-- [ ] M8 — internal/regular: base de cálculo, ajustes, reduções e créditos; diferencial
+- [x] M8 — internal/regular: base de cálculo, ajustes, reduções e créditos; diferencial
 - [ ] M9 — internal/regular: NFS-e e XML (NF-e, NFC-e, CT-e, BP-e, NF3e), pedágio e dados abertos; cada endpoint na matriz quando verde
 - [ ] M10 — harness diferencial completo (corpus curado + gerado, job noturno) e sombra no calculadora-rtc-mcp (Go x Java em paralelo, métrica divergencia_go_java_total)
 - [ ] M11 — vigia do upstream (repos Java + PDFs das NTs → issue), benchmarks/SLO por endpoint no CI, release v0.1.0 com os três binários e README final

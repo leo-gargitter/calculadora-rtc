@@ -34,6 +34,14 @@ func (s *Servico) Calcular(ctx context.Context, req regime.Requisicao) (regime.R
 		return s.processarRegular(ctx, req.Corpo)
 	case "calcularObservabilidadeRegimeGeral":
 		return s.processarObservabilidade(ctx, req.Corpo)
+	case "calcularBaseUnificada":
+		return s.processarBaseUnificada(req.Corpo)
+	case "calcularIsMercadorias":
+		return s.processarIsMercadorias(req.Corpo)
+	case "calcularCbsIbsMercadorias":
+		return s.processarCbsIbsMercadorias(req.Corpo)
+	case "calcularBaseUnificadaNfse":
+		return s.processarBaseUnificadaNfse(req.Corpo)
 	default:
 		return regime.Resultado{}, &Erro{
 			Codigo:     "REG-090",
@@ -347,6 +355,14 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 	item.CST = strings.TrimSpace(item.CST)
 	item.CClassTrib = strings.TrimSpace(item.CClassTrib)
 	data := ctxOp.Data
+	if ctxOp.TpDFe != nil && ctxOp.TpDFe.PermiteNCMZero && (item.NCM == "00" || item.NCM == "00000000") {
+		item.NCM = ""
+	}
+	if item.GComponentesBC != nil && item.GComponentesBC.possuiComponentes() {
+		if err := s.validarBaseCalculoComComponentes(op, item, ctxOp); err != nil {
+			return nil, err
+		}
+	}
 
 	if item.NCM != "" && item.NBS != "" {
 		return nil, novoErro("REG-001", "ncm", "Informe NCM ou NBS, nunca ambos.")
@@ -508,9 +524,19 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 		ttEfetivo = ttDesoneracao
 		temDesoneracao = true
 	} else if item.TributacaoRegular != nil && ctxOp.TpDFe != nil {
-		if _, errCL := s.Catalogo.ConsultarClassificacaoRegular(ctx, item.TributacaoRegular.CClassTrib, catalogo.TributoCBS, data); errCL == nil {
-			vinculada, _ := s.Catalogo.TipoDFeClassificacaoVinculada(ctx, classeEfetiva.ID, ctxOp.TpDFe.ID, data)
-			_ = vinculada
+		classeRegular, errCL := s.Catalogo.ConsultarClassificacaoRegular(ctx, item.TributacaoRegular.CClassTrib, catalogo.TributoCBS, data)
+		if errCL != nil {
+			if errors.Is(errCL, catalogo.ErrNaoEncontrado) || errors.Is(errCL, catalogo.ErrEntradaInvalida) {
+				return nil, novoErro("REG-005", "tributacaoRegular/cClassTrib", fmt.Sprintf("Classificação tributária %s não encontrada para %s", item.TributacaoRegular.CClassTrib, data))
+			}
+			return nil, erroInterno("falha ao consultar classificação de tributação regular")
+		}
+		vinculada, errV := s.Catalogo.TipoDFeClassificacaoVinculada(ctx, classeRegular.ID, ctxOp.TpDFe.ID, data)
+		if errV != nil {
+			return nil, erroInterno("falha ao validar vínculo da tributação regular com tipo de documento")
+		}
+		if !vinculada {
+			return nil, novoErro("REG-029", "tributacaoRegular/cClassTrib", fmt.Sprintf("Classificação tributária %s não vinculada ao tipo de documento %d", classeRegular.Codigo, ctxOp.TpDFe.Tipo))
 		}
 	}
 

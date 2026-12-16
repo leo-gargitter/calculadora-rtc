@@ -2895,4 +2895,89 @@
       }
     }
   }
+,
+  {
+    "nome": "base_unificada_2026_n1",
+    "caminho": "/api/calculadora/base-calculo/base-calculo-unificada",
+    "operacao": "calcularBaseUnificada",
+    "requisicao": {"anoFatoGerador": 2026, "tipoDocumento": 55, "natureza": "BEM", "vProd": 1000.0, "vFrete": 10.0, "vDesc": 0.0, "vPIS": 9.25, "vCOFINS": 46.25},
+    "resposta": {"baseRG": 954.50, "baseIS": 954.50, "baseSN": 1010.00, "avisos": []}
+  },
+  {
+    "nome": "base_unificada_2026_t10",
+    "caminho": "/api/calculadora/base-calculo/base-calculo-unificada",
+    "operacao": "calcularBaseUnificada",
+    "requisicao": {"anoFatoGerador": 2026, "tipoDocumento": 55, "natureza": "BEM", "vProd": 1000.0, "vFrete": 10.005, "vDesc": 0.0, "vPIS": 9.25, "vCOFINS": 46.25},
+    "resposta": {"baseRG": 954.50, "baseIS": 954.50, "baseSN": 1010.00, "avisos": []}
+  },
+  {
+    "nome": "base_unificada_2027_vpis_ignorado",
+    "caminho": "/api/calculadora/base-calculo/base-calculo-unificada",
+    "operacao": "calcularBaseUnificada",
+    "requisicao": {"anoFatoGerador": 2027, "tipoDocumento": 55, "natureza": "BEM", "vProd": 1000.00, "vPIS": 100.00},
+    "resposta": {"baseRG": 1000.00, "baseIS": 1000.00, "baseSN": 1000.00, "avisos": ["Campo vPIS não compõe as bases para o ano 2027 (vigência 2026–2026) e foi ignorado no cálculo"]}
+  },
+  {
+    "nome": "base_unificada_2027_vis_compoe",
+    "caminho": "/api/calculadora/base-calculo/base-calculo-unificada",
+    "operacao": "calcularBaseUnificada",
+    "requisicao": {"anoFatoGerador": 2027, "tipoDocumento": 55, "natureza": "BEM", "vProd": 1000.00, "vIS": 30.00},
+    "resposta": {"baseRG": 1030.00, "baseIS": 1000.00, "baseSN": 1030.00, "avisos": []}
+  },
+  {
+    "nome": "base_is_mercadorias_2027_basico",
+    "caminho": "/api/calculadora/base-calculo/is-mercadorias",
+    "operacao": "calcularIsMercadorias",
+    "requisicao": {"anoFatoGerador": 2027, "valorBem": 100.00, "ajusteAcrescimos": 10.00, "juros": 5.00, "icms": 15.00},
+    "resposta": {"baseCalculo": 100.00}
+  },
+  {
+    "nome": "base_is_mercadorias_2027_bonificacao_devolucao",
+    "caminho": "/api/calculadora/base-calculo/is-mercadorias",
+    "operacao": "calcularIsMercadorias",
+    "requisicao": {"anoFatoGerador": 2027, "valorBem": 1000.00, "bonificacao": 100.00, "devolucaoVendas": 50.00},
+    "resposta": {"baseCalculo": 850.00}
+  },
+  {
+    "nome": "base_cibs_mercadorias_2026_todos_nao_integram",
+    "caminho": "/api/calculadora/base-calculo/cbs-ibs-mercadorias",
+    "operacao": "calcularCbsIbsMercadorias",
+    "requisicao": {"anoFatoGerador": 2026, "valorBem": 1000.00, "icms": 100.00, "iss": 50.00, "pis": 16.50, "pisImportacao": 10.00, "cofins": 76.00, "cofinsImportacao": 20.00, "cosip": 5.00, "ipi": 150.00, "descontoIncondicional": 50.00},
+    "resposta": {"baseCalculo": 522.50}
+  },
+  {
+    "nome": "base_cibs_mercadorias_2027_is_integra",
+    "caminho": "/api/calculadora/base-calculo/cbs-ibs-mercadorias",
+    "operacao": "calcularCbsIbsMercadorias",
+    "requisicao": {"anoFatoGerador": 2027, "valorBem": 500.00, "impostoSeletivo": 100.00, "icms": 50.00},
+    "resposta": {"baseCalculo": 550.00}
+  },
+  {
+    "nome": "base_unificada_nfse_comum_nao_optante",
+    "caminho": "/api/calculadora/base-calculo/base-calculo-unificada-nfse",
+    "operacao": "calcularBaseUnificadaNfse",
+    "requisicao": {"anoFatoGerador": 2026, "opSimpNac": "1", "situacao": "comum", "vServ": "100.00", "vDescIncond": "5.00", "vISSQN": "5.00", "vPIS": "5.00", "vCOFINS": "5.00"},
+    "resposta": {"baseRG": 80.00, "baseSN": null, "avisos": [], "erros": []}
+  },
+  {
+    "nome": "base_unificada_nfse_locacao_nao_optante",
+    "caminho": "/api/calculadora/base-calculo/base-calculo-unificada-nfse",
+    "operacao": "calcularBaseUnificadaNfse",
+    "requisicao": {"anoFatoGerador": 2026, "opSimpNac": "1", "situacao": "locacao9903", "locacao": {"somaAjustesLocImoveis": "5.00", "pCopropriedade": "10.00", "vTotOper": "1000.00", "vDescIncondTot": "5.00"}, "vPIS": "5.00", "vCOFINS": "5.00"},
+    "resposta": {"baseRG": 89.00, "baseSN": null, "avisos": [], "erros": []}
+  },
+  {
+    "nome": "base_unificada_nfse_salao_reg_ap1_doc9",
+    "caminho": "/api/calculadora/base-calculo/base-calculo-unificada-nfse",
+    "operacao": "calcularBaseUnificadaNfse",
+    "requisicao": {"anoFatoGerador": 2026, "opSimpNac": "3", "situacao": "salaoParceiro", "regApIBSCBSSN": "1", "documentos": [{"tpAjusteBC": "9", "vAjusteAplic": "15"}], "vServ": "500", "vDescIncond": "20", "vISSQN": "15", "vPIS": "0.65", "vCOFINS": "3.00"},
+    "resposta": {"baseRG": 461.35, "baseSN": 465.00, "avisos": [], "erros": []}
+  },
+  {
+    "nome": "base_unificada_nfse_base_negativa",
+    "caminho": "/api/calculadora/base-calculo/base-calculo-unificada-nfse",
+    "operacao": "calcularBaseUnificadaNfse",
+    "requisicao": {"anoFatoGerador": 2026, "opSimpNac": "1", "situacao": "comum", "documentos": [{"tpAjusteBC": "101", "vAjusteAplic": "0"}], "vServ": "0", "vDescIncond": "1.313"},
+    "resposta": {"baseRG": -1.31, "baseSN": null, "avisos": [], "erros": [{"codigo": "BASE-NEGATIVA", "mensagem": "Base de cálculo RG negativa: -1.31"}]}
+  }
 ]
