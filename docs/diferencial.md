@@ -67,25 +67,22 @@ O contrato da sombra está em `internal/sombra`:
 A troca do motor no MCP só deve acontecer com `divergencia_go_java_total`
 zerado por 7 dias consecutivos, conforme `docs/ARQUITETURA.md`.
 
-## Verificação do marco DONE
+## Fechamento do marco DONE
 
-`internal/sombra` avalia a janela de 7 dias de forma determinística
-(`AvaliarJanela`): todos os dias consecutivos precisam ter observação com pelo
-menos uma chamada em sombra e zero divergências; dia ausente, duplicado ou sem
-chamadas reprova.
+O histórico diário da sombra fica versionado em `docs/sombra-janela.json` com
+apenas contagens por dia (`requisicoes` e `divergencias`) extraídas de
+`divergencia_go_java_total{regime,operacao}` no `calculadora-rtc-mcp` — nunca
+payload, documento ou PII.
 
-`cmd/rtc-done` combina a matriz de paridade 100% verde, a janela de sombra e a
-confirmação de `-race`/`staticcheck` limpos:
+O comando `rtc-done` (`go run ./cmd/rtc-done`, ou `task done`) valida as três
+evidências do marco com relógio injetável (`-data-referencia` em `YYYY-MM-DD`
+ou RFC3339):
 
-```sh
-go run ./cmd/rtc-done \
-  -matriz docs/paridade.md \
-  -sombra-historico caminho/sombra-7d.json \
-  -fim-sombra 2026-12-15 \
-  -race-limpo -staticcheck-limpo
-```
+- `docs/paridade.md`: todas as linhas da matriz com estado `verde`;
+- `docs/sombra-janela.json`: pelo menos 7 dias corridos consecutivos sem
+  divergência, terminando hoje ou ontem em relação à data de referência;
+- `NEXT.md`: nenhum marco pendente e `DONE` marcado `[x]`.
 
-O histórico é um JSON sem payload/PII no formato
-`[{"dia":"2026-12-09","chamadas":42,"divergencias":0}, ...]`. O comando sai
-com código 0 só quando todos os critérios estão aprovados e imprime o parecer
-em JSON.
+A limpeza de `-race` e `staticcheck` é verificada na esteira (`task ci`,
+`.github/workflows/ci.yml`): `go test -race -count=1 ./...` e
+`staticcheck ./...` sobre os três binários e ferramentas.

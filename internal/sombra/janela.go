@@ -1,79 +1,152 @@
 package sombra
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
-	"strings"
+	"os"
+	"sort"
 	"time"
 )
 
-// DiasJanelaPadrao é a janela mínima de sombra sem divergência para a virada.
+// DiasJanelaPadrao é a janela mínima de sombra sem divergência exigida para o
+// fechamento do marco DONE (7 dias corridos).
 const DiasJanelaPadrao = 7
 
-// ContagemDiaria resume a execução em sombra de um dia (sem payload nem PII).
-type ContagemDiaria struct {
-	Dia          string `json:"dia"`
-	Chamadas     int64  `json:"chamadas"`
-	Divergencias int64  `json:"divergencias"`
+const layoutData = "2006-01-02"
+
+// RegistroDia resume um dia de execução em sombra no calculadora-rtc-mcp.
+// Apenas contagens são persistidas: nunca corpo, documento ou PII.
+type RegistroDia struct {
+	Data         string `json:"data"`
+	Requisicoes  int    `json:"requisicoes"`
+	Divergencias int    `json:"divergencias"`
 }
 
-// ResultadoJanela é a avaliação determinística de uma janela de sombra.
-type ResultadoJanela struct {
-	Aprovada        bool     `json:"aprovada"`
-	DiasEsperados   int      `json:"dias_esperados"`
-	DiasVerificados int      `json:"dias_verificados"`
-	Divergencias    int64    `json:"divergencias"`
-	Pendencias      []string `json:"pendencias,omitempty"`
+// Arquivo é o formato persistido do histórico diário da sombra.
+type Arquivo struct {
+	Fonte      string        `json:"fonte"`
+	JanelaDias int           `json:"janela_dias"`
+	Registros  []RegistroDia `json:"registros"`
 }
 
-// AvaliarJanela verifica se os últimos "dias" dias até "fim" tiveram execução
-// em sombra com zero divergências. Dias ausentes ou sem chamadas não contam
-// como zero: a janela precisa de observação em todos os dias consecutivos.
-func AvaliarJanela(contagens []ContagemDiaria, fim time.Time, dias int) (ResultadoJanela, error) {
+// Resultado da validação da janela de sombra.
+type Resultado struct {
+	DiasConsecutivos int    `json:"dias_consecutivos"`
+	TotalRegistros   int    `json:"total_registros"`
+	UltimaData       string `json:"ultima_data"`
+}
+
+// LerArquivo lê e decodifica o histórico da sombra a partir de um arquivo JSON.
+func LerArquivo(caminho string) (Arquivo, error) {
+	conteudo, err := os.ReadFile(caminho)
+	if err != nil {
+		return Arquivo{}, fmt.Errorf("ler janela de sombra: %w", err)
+	}
+	var arquivo Arquivo
+	if err := json.Unmarshal(conteudo, &arquivo); err != nil {
+		return Arquivo{}, fmt.Errorf("decodificar janela de sombra: %w", err)
+	}
+	return arquivo, nil
+}
+
+// Validar verifica a janela persistida usando o relógio injetado. O campo
+// janela_dias não pode reduzir o mínimo de 7 dias exigido pelo marco DONE.
+func (a Arquivo) Validar(agora time.Time) (Resultado, error) {
+	if a.Fonte == "" {
+		return Resultado{}, errors.New("janela de sombra sem fonte")
+	}
+	dias := a.JanelaDias
+	if dias == 0 {
+		dias = DiasJanelaPadrao
+	}
+	return ValidarRegistros(a.Registros, dias, agora)
+}
+
+// ValidarRegistros exige pelo menos "dias" dias corridos consecutivos com zero
+// divergências e execuções reais (> 0 requisições por dia), terminando hoje ou
+// ontem em relação a agora. Datas inválidas, duplicadas, futuras, negativas,
+// dias sem execuções ou uma janela antiga são rejeitados. O mínimo de 7 dias é
+// sempre imposto, mesmo que o chamador peça uma janela menor.
+func ValidarRegistros(registros []RegistroDia, dias int, agora time.Time) (Resultado, error) {
 	if dias <= 0 {
-		return ResultadoJanela{}, errors.New("janela de dias deve ser positiva")
+		dias = DiasJanelaPadrao
 	}
-	if fim.IsZero() {
-		return ResultadoJanela{}, errors.New("data final da janela obrigatória")
+	if dias < DiasJanelaPadrao {
+		return Resultado{}, fmt.Errorf("janela de sombra deve ter no mínimo %d dias (recebido %d)", DiasJanelaPadrao, dias)
 	}
-	fim = time.Date(fim.Year(), fim.Month(), fim.Day(), 0, 0, 0, 0, time.UTC)
+	if agora.IsZero() {
+		return Resultado{}, errors.New("relógio inválido para validar a janela de sombra")
+	}
+	if len(registros) == 0 {
+		return Resultado{}, errors.New("histórico de sombra vazio")
+	}
 
-	porDia := make(map[string]ContagemDiaria, len(contagens))
-	for _, contagem := range contagens {
-		textoDia := strings.TrimSpace(contagem.Dia)
-		data, err := time.Parse("2006-01-02", textoDia)
+	ordenados := make([]struct {
+		data time.Time
+		reg  RegistroDia
+	}, 0, len(registros))
+	vistas := make(map[string]bool, len(registros))
+	for _, reg := range registros {
+		d, err := time.Parse(layoutData, reg.Data)
 		if err != nil {
-			return ResultadoJanela{}, fmt.Errorf("dia inválido %q: %w", contagem.Dia, err)
+			return Resultado{}, fmt.Errorf("data inválida na janela de sombra: %q", reg.Data)
 		}
-		if contagem.Chamadas < 0 || contagem.Divergencias < 0 {
-			return ResultadoJanela{}, fmt.Errorf("contagem negativa em %s", textoDia)
+		d = d.UTC()
+		chave := d.Format(layoutData)
+		if vistas[chave] {
+			return Resultado{}, fmt.Errorf("data duplicada na janela de sombra: %s", chave)
 		}
-		chave := data.Format("2006-01-02")
-		if _, duplicado := porDia[chave]; duplicado {
-			return ResultadoJanela{}, fmt.Errorf("dia duplicado: %s", chave)
+		vistas[chave] = true
+		if reg.Divergencias < 0 {
+			return Resultado{}, fmt.Errorf("divergências negativas em %s", chave)
 		}
-		porDia[chave] = contagem
+		if reg.Requisicoes < 0 {
+			return Resultado{}, fmt.Errorf("requisições negativas em %s", chave)
+		}
+		if reg.Requisicoes == 0 {
+			return Resultado{}, fmt.Errorf("dia sem execuções em sombra: %s", chave)
+		}
+		ordenados = append(ordenados, struct {
+			data time.Time
+			reg  RegistroDia
+		}{data: d, reg: reg})
+	}
+	sort.Slice(ordenados, func(i, j int) bool {
+		return ordenados[i].data.Before(ordenados[j].data)
+	})
+
+	consecutivos := 0
+	var anterior time.Time
+	var ultima time.Time
+	for _, item := range ordenados {
+		if !anterior.IsZero() && !item.data.Equal(anterior.AddDate(0, 0, 1)) {
+			consecutivos = 0
+		}
+		if item.reg.Divergencias == 0 {
+			consecutivos++
+		} else {
+			consecutivos = 0
+		}
+		anterior = item.data
+		ultima = item.data
 	}
 
-	resultado := ResultadoJanela{DiasEsperados: dias}
-	for restante := dias - 1; restante >= 0; restante-- {
-		dia := fim.AddDate(0, 0, -restante).Format("2006-01-02")
-		contagem, ok := porDia[dia]
-		if !ok {
-			resultado.Pendencias = append(resultado.Pendencias, "dia sem observação: "+dia)
-			continue
-		}
-		if contagem.Chamadas <= 0 {
-			resultado.Pendencias = append(resultado.Pendencias, "dia sem execuções em sombra: "+dia)
-			continue
-		}
-		resultado.DiasVerificados++
-		resultado.Divergencias += contagem.Divergencias
-		if contagem.Divergencias > 0 {
-			resultado.Pendencias = append(resultado.Pendencias,
-				fmt.Sprintf("%d divergência(s) em %s", contagem.Divergencias, dia))
-		}
+	hojeUTC := time.Date(agora.UTC().Year(), agora.UTC().Month(), agora.UTC().Day(), 0, 0, 0, 0, time.UTC)
+	diasDesdeUltima := int(hojeUTC.Sub(ultima).Hours() / 24)
+	if diasDesdeUltima < 0 {
+		return Resultado{}, fmt.Errorf("janela de sombra com data futura: %s", ultima.Format(layoutData))
 	}
-	resultado.Aprovada = len(resultado.Pendencias) == 0 && resultado.DiasVerificados == dias
-	return resultado, nil
+	if diasDesdeUltima > 1 {
+		return Resultado{}, fmt.Errorf("janela de sombra desatualizada: última data %s", ultima.Format(layoutData))
+	}
+	if consecutivos < dias {
+		return Resultado{}, fmt.Errorf("sombra sem divergência por apenas %d dia(s) consecutivos; mínimo %d", consecutivos, dias)
+	}
+
+	return Resultado{
+		DiasConsecutivos: consecutivos,
+		TotalRegistros:   len(ordenados),
+		UltimaData:       ultima.Format(layoutData),
+	}, nil
 }

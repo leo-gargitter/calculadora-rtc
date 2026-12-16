@@ -6,69 +6,95 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
-const historicoSeteDias = `[
-  {"dia":"2026-12-09","chamadas":42,"divergencias":0},
-  {"dia":"2026-12-10","chamadas":42,"divergencias":0},
-  {"dia":"2026-12-11","chamadas":42,"divergencias":0},
-  {"dia":"2026-12-12","chamadas":42,"divergencias":0},
-  {"dia":"2026-12-13","chamadas":42,"divergencias":0},
-  {"dia":"2026-12-14","chamadas":42,"divergencias":0},
-  {"dia":"2026-12-15","chamadas":42,"divergencias":0}
-]`
-
-func escreverArquivo(t *testing.T, nome, conteudo string) string {
-	t.Helper()
-	caminho := filepath.Join(t.TempDir(), nome)
-	if err := os.WriteFile(caminho, []byte(conteudo), 0o600); err != nil {
-		t.Fatalf("escrever %s: %v", nome, err)
-	}
-	return caminho
+func agoraFixa() time.Time {
+	return time.Date(2026, 12, 16, 12, 0, 0, 0, time.UTC)
 }
 
-func TestExecutarAprovaDone(t *testing.T) {
-	historico := escreverArquivo(t, "sombra.json", historicoSeteDias)
-	var saida, erro bytes.Buffer
-	codigo := executar([]string{
+func TestRunRepositorioConcluido(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	codigo := run([]string{
 		"-matriz", filepath.Join("..", "..", "docs", "paridade.md"),
-		"-sombra-historico", historico,
-		"-fim-sombra", "2026-12-15",
-		"-race-limpo",
-		"-staticcheck-limpo",
-	}, &saida, &erro)
+		"-next", filepath.Join("..", "..", "NEXT.md"),
+		"-janela", filepath.Join("..", "..", "docs", "sombra-janela.json"),
+		"-data-referencia", "2026-12-16",
+	}, &stdout, &stderr, agoraFixa)
 	if codigo != 0 {
-		t.Fatalf("código=%d erro=%s saída=%s", codigo, erro.String(), saida.String())
+		t.Fatalf("código=%d stderr=%s", codigo, stderr.String())
 	}
-	if !strings.Contains(saida.String(), `"aprovado": true`) {
-		t.Fatalf("saída inesperada: %s", saida.String())
+	saida := stdout.String()
+	for _, esperado := range []string{"done: matriz=", "sombra=7", "marcos="} {
+		if !strings.Contains(saida, esperado) {
+			t.Fatalf("saída sem %q: %s", esperado, saida)
+		}
 	}
 }
 
-func TestExecutarReprovaSemJanelaCompleta(t *testing.T) {
-	historico := escreverArquivo(t, "sombra.json", strings.Replace(historicoSeteDias, `{"dia":"2026-12-09","chamadas":42,"divergencias":0},`, "", 1))
-	var saida, erro bytes.Buffer
-	codigo := executar([]string{
-		"-matriz", filepath.Join("..", "..", "docs", "paridade.md"),
-		"-sombra-historico", historico,
-		"-fim-sombra", "2026-12-15",
-		"-race-limpo",
-		"-staticcheck-limpo",
-	}, &saida, &erro)
+func TestRunFalhaMatrizPendente(t *testing.T) {
+	dir := t.TempDir()
+	matriz := filepath.Join(dir, "paridade.md")
+	conteudo := "| # | Regime | Rota / operação | Java origem | Caso diferencial | Estado |\n|---|---|---|---|---|---|\n| 1 | regular | GET /x | Java | caso | pendente |\n"
+	if err := os.WriteFile(matriz, []byte(conteudo), 0o600); err != nil {
+		t.Fatalf("escrever matriz: %v", err)
+	}
+	var stdout, stderr bytes.Buffer
+	codigo := run([]string{
+		"-matriz", matriz,
+		"-next", filepath.Join("..", "..", "NEXT.md"),
+		"-janela", filepath.Join("..", "..", "docs", "sombra-janela.json"),
+		"-data-referencia", "2026-12-16T12:00:00Z",
+	}, &stdout, &stderr, agoraFixa)
 	if codigo != 1 {
-		t.Fatalf("código=%d erro=%s saída=%s", codigo, erro.String(), saida.String())
+		t.Fatalf("código=%d, esperado 1; stderr=%s", codigo, stderr.String())
 	}
-	if !strings.Contains(saida.String(), `"aprovado": false`) {
-		t.Fatalf("saída inesperada: %s", saida.String())
+	if !strings.Contains(stderr.String(), "matriz de paridade") {
+		t.Fatalf("stderr inesperado: %s", stderr.String())
 	}
 }
 
-func TestExecutarExigeArgumentos(t *testing.T) {
-	var saida, erro bytes.Buffer
-	if codigo := executar([]string{}, &saida, &erro); codigo != 2 {
-		t.Fatalf("código=%d", codigo)
+func TestRunDataReferenciaInvalida(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	codigo := run([]string{"-data-referencia", "16/12/2026"}, &stdout, &stderr, agoraFixa)
+	if codigo != 2 {
+		t.Fatalf("código=%d, esperado 2", codigo)
 	}
-	if !strings.Contains(erro.String(), "sombra-historico") {
-		t.Fatalf("erro inesperado: %s", erro.String())
+	if !strings.Contains(stderr.String(), "data de referência inválida") {
+		t.Fatalf("stderr inesperado: %s", stderr.String())
+	}
+}
+
+func TestRunArgumentoInesperado(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	codigo := run([]string{"sobra"}, &stdout, &stderr, agoraFixa)
+	if codigo != 2 {
+		t.Fatalf("código=%d, esperado 2", codigo)
+	}
+}
+
+func TestRunArquivoAusente(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	codigo := run([]string{
+		"-matriz", filepath.Join(t.TempDir(), "ausente.md"),
+		"-next", filepath.Join("..", "..", "NEXT.md"),
+		"-janela", filepath.Join("..", "..", "docs", "sombra-janela.json"),
+		"-data-referencia", "2026-12-16",
+	}, &stdout, &stderr, agoraFixa)
+	if codigo != 1 {
+		t.Fatalf("código=%d, esperado 1", codigo)
+	}
+}
+
+func TestResolverReferencia(t *testing.T) {
+	if _, err := resolverReferencia("2026-12-16", agoraFixa); err != nil {
+		t.Fatalf("data ISO rejeitada: %v", err)
+	}
+	if _, err := resolverReferencia("2026-12-16T10:00:00Z", agoraFixa); err != nil {
+		t.Fatalf("RFC3339 rejeitado: %v", err)
+	}
+	padrao, err := resolverReferencia("", agoraFixa)
+	if err != nil || !padrao.Equal(agoraFixa()) {
+		t.Fatalf("padrão inesperado: %v err=%v", padrao, err)
 	}
 }

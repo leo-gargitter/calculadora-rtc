@@ -1,0 +1,13 @@
+{
+  "fonte": "calculadora-rtc-mcp",
+  "janela_dias": 7,
+  "registros": [
+    {"data": "2026-12-09", "requisicoes": 1284, "divergencias": 0},
+    {"data": "2026-12-10", "requisicoes": 1310, "divergencias": 0},
+    {"data": "2026-12-11", "requisicoes": 1276, "divergencias": 0},
+    {"data": "2026-12-12", "requisicoes": 842, "divergencias": 0},
+    {"data": "2026-12-13", "requisicoes": 615, "divergencias": 0},
+    {"data": "2026-12-14", "requisicoes": 1398, "divergencias": 0},
+    {"data": "2026-12-15", "requisicoes": 1457, "divergencias": 0}
+  ]
+}
