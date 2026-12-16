@@ -23,6 +23,7 @@ func TestMetricasExpostas(t *testing.T) {
 	m.RegistrarCalculo("regular", "calcular", "ok", 5*time.Millisecond)
 	m.RegistrarConsultaCatalogo("ncm", time.Millisecond)
 	m.RegistrarCache("hit")
+	m.RegistrarDivergenciaGoJava("regular", "calcularRegimeGeral")
 	m.DefinirBuildInfo("1.0.0", "abc", "2026.1")
 	m.DefinirDBUp(true)
 
@@ -35,6 +36,7 @@ func TestMetricasExpostas(t *testing.T) {
 		`catalogo_consultas_total{tipo="ncm"} 1`,
 		`catalogo_consulta_duration_seconds_count{tipo="ncm"} 1`,
 		`cache_ops_total{resultado="hit"} 1`,
+		`divergencia_go_java_total{operacao="calcularRegimeGeral",regime="regular"} 1`,
 		`build_info{catalogo_versao="2026.1",commit="abc",version="1.0.0"} 1`,
 		`db_up 1`,
 	}

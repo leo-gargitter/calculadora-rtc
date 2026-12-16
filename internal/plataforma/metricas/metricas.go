@@ -14,15 +14,16 @@ import (
 type Metricas struct {
 	registro *prometheus.Registry
 
-	httpRequisicoes   *prometheus.CounterVec
-	httpDuracao       *prometheus.HistogramVec
-	calcRequisicoes   *prometheus.CounterVec
-	calcDuracao       *prometheus.HistogramVec
-	catalogoConsultas *prometheus.CounterVec
-	catalogoDuracao   *prometheus.HistogramVec
-	cacheOps          *prometheus.CounterVec
-	buildInfo         *prometheus.GaugeVec
-	dbUp              prometheus.Gauge
+	httpRequisicoes    *prometheus.CounterVec
+	httpDuracao        *prometheus.HistogramVec
+	calcRequisicoes    *prometheus.CounterVec
+	calcDuracao        *prometheus.HistogramVec
+	catalogoConsultas  *prometheus.CounterVec
+	catalogoDuracao    *prometheus.HistogramVec
+	cacheOps           *prometheus.CounterVec
+	divergenciasGoJava *prometheus.CounterVec
+	buildInfo          *prometheus.GaugeVec
+	dbUp               prometheus.Gauge
 }
 
 // Novas cria um registro isolado com todos os coletores da arquitetura.
@@ -61,6 +62,10 @@ func Novas() *Metricas {
 			Name: "cache_ops_total",
 			Help: "Operações de cache por resultado (hit/miss).",
 		}, []string{"resultado"}),
+		divergenciasGoJava: prometheus.NewCounterVec(prometheus.CounterOpts{
+			Name: "divergencia_go_java_total",
+			Help: "Total de divergências observadas na execução em sombra Go x Java.",
+		}, []string{"regime", "operacao"}),
 		buildInfo: prometheus.NewGaugeVec(prometheus.GaugeOpts{
 			Name: "build_info",
 			Help: "Informações de build do binário (valor fixo 1).",
@@ -79,6 +84,7 @@ func Novas() *Metricas {
 		m.catalogoConsultas,
 		m.catalogoDuracao,
 		m.cacheOps,
+		m.divergenciasGoJava,
 		m.buildInfo,
 		m.dbUp,
 	)
@@ -111,6 +117,21 @@ func (m *Metricas) RegistrarConsultaCatalogo(tipo string, duracao time.Duration)
 // RegistrarCache registra uma operação de cache.
 func (m *Metricas) RegistrarCache(resultado string) {
 	m.cacheOps.WithLabelValues(resultado).Inc()
+}
+
+// RegistrarDivergenciaGoJava incrementa o contador de divergências da sombra
+// Go x Java para o regime e a operação informados.
+func (m *Metricas) RegistrarDivergenciaGoJava(regime, operacao string) {
+	if m == nil {
+		return
+	}
+	if regime == "" {
+		regime = "desconhecido"
+	}
+	if operacao == "" {
+		operacao = "desconhecida"
+	}
+	m.divergenciasGoJava.WithLabelValues(regime, operacao).Inc()
 }
 
 // DefinirBuildInfo publica a versão corrente na métrica build_info.

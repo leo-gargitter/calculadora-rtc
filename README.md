@@ -20,6 +20,13 @@ Estado: M1 (esqueleto) concluído. Próximos passos em `NEXT.md`; arquitetura em
 - `GET /version` — versão, commit, data de build, Go e versão do catálogo
 - `GET /metrics` — métricas Prometheus
 
+## Diferencial Go x Java
+
+O harness diferencial (corpus curado + gerado e relatório) é executado por
+`cmd/rtc-diferencial`; o job noturno está em
+`.github/workflows/diferencial-noturno.yml` e o contrato está em
+`docs/diferencial.md`.
+
 ## Comandos
 
 ```sh
