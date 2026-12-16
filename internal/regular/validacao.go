@@ -10,10 +10,11 @@ import (
 )
 
 type violacaoValidacao struct {
-	codigo  string
-	titulo  string
-	campo   string
-	detalhe string
+	codigo     string
+	titulo     string
+	campo      string
+	detalhe    string
+	indiceItem *int
 }
 
 var titulosValidacao = map[string]string{
@@ -234,27 +235,34 @@ func validarBeanOperacao(op *OperacaoEntrada, validarItens bool) []violacaoValid
 	}
 	if validarItens {
 		for i := range op.Itens {
+			inicio := len(out)
 			validarItemBean(&op.Itens[i], &out)
+			for j := inicio; j < len(out); j++ {
+				indice := i
+				out[j].indiceItem = &indice
+			}
 		}
 	}
 	return out
+}
+
+func (v violacaoValidacao) campoRegime() string {
+	if v.indiceItem != nil {
+		return fmt.Sprintf("itens[%d].%s", *v.indiceItem, v.campo)
+	}
+	return v.campo
 }
 
 func detalheValidacaoRegime(vs []violacaoValidacao) string {
 	var b strings.Builder
 	b.WriteString("Um ou mais campos são inválidos - ")
 	for _, v := range vs {
-		campo := v.campo
 		msg := v.detalhe
-		prefixo := fmt.Sprintf("Campo '%s' ", campo)
+		prefixo := fmt.Sprintf("Campo '%s' ", v.campo)
 		msg = strings.TrimPrefix(msg, prefixo)
-		b.WriteString(fmt.Sprintf("[%s: %s] ", fieldsItens(campo), msg))
+		b.WriteString(fmt.Sprintf("[%s: %s] ", v.campoRegime(), msg))
 	}
 	return b.String()
-}
-
-func fieldsItens(campo string) string {
-	return "itens[0]." + campo
 }
 
 func erroValidacaoRegime(vs []violacaoValidacao) *Erro {
@@ -295,7 +303,7 @@ func detalhesValidacaoGlobais(baseURL string, vs []violacaoValidacao) []ErroDeta
 	out := make([]ErroDetalheSaida, 0, len(vs))
 	for _, v := range vs {
 		out = append(out, ErroDetalheSaida{
-			Type:    fmt.Sprintf("%s/calculadora/observabilidade/erros?codigo=%s", strings.TrimRight(baseURL, "/"), v.codigo),
+			Type:    fmt.Sprintf("%s/api/calculadora/observabilidade/erros?codigo=%s", strings.TrimRight(baseURL, "/"), v.codigo),
 			Title:   v.titulo,
 			Code:    v.codigo,
 			Pointer: pontoSimples(v.campo),

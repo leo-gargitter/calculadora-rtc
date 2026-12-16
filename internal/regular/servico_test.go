@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/leo-gargitter/calculadora-rtc/internal/regime"
@@ -379,5 +380,74 @@ func TestClassificacaoComAjusteRetornaCAL007(t *testing.T) {
 		len(saida.Objetos[0].Erros) != 1 || saida.Objetos[0].Erros[0].Code != "CAL-007" ||
 		saida.Objetos[0].Erros[0].Pointer != "#/itens/0/cClassTrib" {
 		t.Fatalf("observabilidade inesperada: %+v", saida.Objetos)
+	}
+}
+
+func TestValidacaoRegimeGlobalNaoPrefixaItens(t *testing.T) {
+	corpo := `{
+		"dataHoraEmissao":"2026-01-01T09:50:05-03:00",
+		"municipio":4314902,"uf":"RS",
+		"itens":[{"numero":1,"cst":"000","cClassTrib":"000001"}]
+	}`
+	e := erroRegular(t, corpo)
+	if e.Codigo != "REG-024" {
+		t.Fatalf("esperava REG-024, obtido %s", e.Codigo)
+	}
+	detalhe := strings.Join(e.Detalhes, "")
+	if !strings.Contains(detalhe, "[id: must not be null]") ||
+		!strings.Contains(detalhe, "[versao: must not be null]") {
+		t.Fatalf("detalhe global inesperado: %s", detalhe)
+	}
+	if strings.Contains(detalhe, "itens[0].id") || strings.Contains(detalhe, "itens[0].versao") {
+		t.Fatalf("erro global prefixado com itens: %s", detalhe)
+	}
+}
+
+func TestValidacaoRegimeCampoItemComIndice(t *testing.T) {
+	corpo := `{
+		"id":"item-sem-cst","versao":"1","dataHoraEmissao":"2026-01-01T09:50:05-03:00",
+		"municipio":4314902,"uf":"RS",
+		"itens":[{"numero":1,"cClassTrib":"000001"}]
+	}`
+	e := erroRegular(t, corpo)
+	if e.Codigo != "REG-024" {
+		t.Fatalf("esperava REG-024, obtido %s", e.Codigo)
+	}
+	detalhe := strings.Join(e.Detalhes, "")
+	if !strings.Contains(detalhe, "[itens[0].cst: must not be null]") {
+		t.Fatalf("detalhe de item inesperado: %s", detalhe)
+	}
+}
+
+func TestObservabilidadeErrosGlobaisComPrefixoAPI(t *testing.T) {
+	corpo := `{
+		"municipio":4314902,"uf":"RS",
+		"itens":[{"numero":1}]
+	}`
+	res, err := servicoRegularTeste.Calcular(context.Background(), regime.Requisicao{
+		Operacao:     "calcularObservabilidadeRegimeGeral",
+		Corpo:        []byte(corpo),
+		TipoConteudo: "application/json",
+	})
+	if err != nil {
+		t.Fatalf("observabilidade falhou: %v", err)
+	}
+	if res.Status != 422 {
+		t.Fatalf("esperava status 422, obtido %d: %s", res.Status, res.Corpo)
+	}
+	var p problemDetailErros
+	if err := json.Unmarshal(res.Corpo, &p); err != nil {
+		t.Fatalf("json inválido: %v", err)
+	}
+	if len(p.Errors) == 0 {
+		t.Fatal("esperava erros globais de validação")
+	}
+	for _, item := range p.Errors {
+		if !strings.HasPrefix(item.Type, "http://localhost/api/calculadora/observabilidade/erros?codigo=") {
+			t.Fatalf("type sem prefixo /api: %s", item.Type)
+		}
+		if strings.HasPrefix(item.Pointer, "#/itens") {
+			t.Fatalf("erro global com pointer de item: %+v", item)
+		}
 	}
 }
