@@ -39,6 +39,12 @@ func TestCompetencia(t *testing.T) {
 	if !c.Contem(time.Date(2026, 12, 31, 23, 59, 59, 0, time.UTC)) {
 		t.Error("competência deveria conter o último dia")
 	}
+	if !c.Contem(c.Fim()) || c.Fim().Equal(c.ProximoInicio()) {
+		t.Error("Fim() deveria ser o último instante contido na competência")
+	}
+	if !c.Fim().Before(c.ProximoInicio()) || c.ProximoInicio().Sub(c.Fim()) != time.Nanosecond {
+		t.Error("Fim() deveria ser exatamente 1ns antes de ProximoInicio()")
+	}
 	if c.Contem(time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)) {
 		t.Error("competência não deveria conter o mês seguinte")
 	}
