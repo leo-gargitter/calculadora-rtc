@@ -32,6 +32,10 @@ func (s *Servico) Calcular(ctx context.Context, req regime.Requisicao) (regime.R
 		return s.processar(ctx, req.Corpo, true)
 	case "calcularObservabilidadeSimplesNacionalNaoAssistido", "calcularTributosSimplesNacionalNaoAssistido":
 		return s.processar(ctx, req.Corpo, false)
+	case "listarAtividadesSimplesNacional":
+		return s.listarAtividades(ctx, req.Parametros)
+	case "buscarAtividadeSimplesNacional":
+		return s.buscarAtividade(ctx, req.Parametros)
 	default:
 		return regime.Resultado{}, &Erro{
 			Codigo:     "HTTP-501",

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"sort"
+	"strings"
 )
 
 // ErrCodigoDesconhecido indica consulta a um código fora do catálogo.
@@ -34,6 +35,12 @@ func (f Falha) Error() string {
 // Buscar devolve a descrição catalogada do código.
 func Buscar(codigo string) (Descricao, bool) {
 	d, ok := catalogo[codigo]
+	if ok {
+		return d, true
+	}
+	if strings.HasPrefix(codigo, "VSN-") {
+		d, ok = catalogo["SIMPLES-"+strings.TrimPrefix(codigo, "VSN-")]
+	}
 	return d, ok
 }
 

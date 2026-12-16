@@ -22,8 +22,15 @@ func main() {
 		os.Exit(1)
 	}
 	defer cat.Close()
+	info := cat.Info()
 
-	if err := aplicacao.Executar(ctx, aplicacao.Opcoes{Servico: "rtc", Simples: simples.NovoServico(cat)}); err != nil {
+	if err := aplicacao.Executar(ctx, aplicacao.Opcoes{
+		Servico:           "rtc",
+		Simples:           simples.NovoServico(cat),
+		CatalogoVersao:    info.Versao,
+		CatalogoDescricao: info.Descricao,
+		CatalogoData:      info.Data,
+	}); err != nil {
 		fmt.Fprintln(os.Stderr, "rtc:", err)
 		os.Exit(1)
 	}

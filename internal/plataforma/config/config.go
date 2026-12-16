@@ -14,6 +14,7 @@ import (
 const (
 	limiteCorpoPadrao = 5 * 1024 * 1024
 	ambientePadrao    = "desenvolvimento"
+	versaoURLPadrao   = "https://piloto-cbs.tributos.gov.br/servico/calculadora-consumo/api/calculadora/dados-abertos/versao"
 )
 
 // Config reúne os parâmetros de execução de um serviço RTC.
@@ -30,6 +31,7 @@ type Config struct {
 	ShutdownTimeout time.Duration
 	OTLPEndpoint    string
 	OTLPServiceName string
+	VersaoURL       string
 }
 
 // Carregar lê a configuração a partir das variáveis de ambiente do processo.
@@ -96,6 +98,7 @@ func carregar(servico string, obter func(string) string) (Config, error) {
 
 	cfg.OTLPEndpoint = strings.TrimSpace(obter("OTEL_EXPORTER_OTLP_ENDPOINT"))
 	cfg.OTLPServiceName = textoOu(obter, "OTEL_SERVICE_NAME", servico)
+	cfg.VersaoURL = textoOu(obter, "VERSAO_URL", versaoURLPadrao)
 	return cfg, nil
 }
 

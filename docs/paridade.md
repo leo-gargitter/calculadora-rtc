@@ -4,6 +4,11 @@ Cada endpoint/operação do `openapi.yaml` tem uma linha aqui. "Migrado" só com
 contra o serviço Java correspondente. O CI (`go test ./internal/api`) falha se o `openapi.yaml` tiver
 rota sem linha nesta matriz (regra criada no M4).
 
+No M5 entraram o cálculo do Simples Nacional (clássico e não assistido) e o harness diferencial mínimo
+com casos curados contra o Java. No M6 entraram a consulta de atividades (com filtros de anexos, tpDoc e
+cClassTrib), as rotas restantes do serviço Java (`/versao`, `/versao/status` e catálogo de erros) e a
+matriz do Simples ficou verde no diferencial.
+
 | # | Regime | Rota / operação | Java origem | Caso diferencial | Estado |
 |---|---|---|---|---|---|
 | 1 | regular | POST /api/calculadora/regime-geral | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
@@ -25,7 +30,7 @@ rota sem linha nesta matriz (regra criada no M4).
 | 17 | regular | GET /api/calculadora/nfse/locais-fornecimento | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
 | 18 | regular | GET /api/calculadora/nfse/locais-incidencia | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
 | 19 | regular | GET /api/calculadora/nfse/situacoes-classificacoes-tributarias | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
-| 20 | regular/simples | GET /api/versao/status | ReceitaFederal/calculadora-rtc + calculadora-simples | — | pendente |
+| 20 | regular/simples | GET /api/versao/status | ReceitaFederal/calculadora-rtc + calculadora-simples | `internal/api/testdata/diferencial/simples_rotas.json` (comparação completa Go × Java) | verde |
 | 21 | regular | GET /api/calculadora/dados-abertos/ufs | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
 | 22 | regular | GET /api/calculadora/dados-abertos/ufs/municipios | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
 | 23 | regular | GET /api/calculadora/dados-abertos/situacoes-tributarias/cbs-ibs | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
@@ -59,9 +64,9 @@ rota sem linha nesta matriz (regra criada no M4).
 | 51 | regular | GET /api/calculadora/dados-abertos/ator/grupos | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
 | 52 | regular | GET /api/calculadora/dados-abertos/classificacoes-tributarias/nbs-aplicavel | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
 | 53 | regular | GET /api/calculadora/dados-abertos/classificacoes-tributarias/ncm-aplicavel | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
-| 54 | simples | GET /api/versao | ReceitaFederal/calculadora-simples | — | pendente (M5+) |
-| 55 | simples | POST /api/calculadora/observabilidade/simples-nacional | ReceitaFederal/calculadora-simples | `internal/simples/testdata/diferencial/casos.json` (clássico, Go × Java) | verde |
-| 56 | simples | POST /api/calculadora/observabilidade/simples-nacional/nao-assistido | ReceitaFederal/calculadora-simples | `internal/simples/testdata/diferencial/casos.json` (não assistido, Go × Java) | verde |
-| 57 | simples | GET /api/calculadora/observabilidade/simples-nacional/erros | ReceitaFederal/calculadora-simples | — | pendente (M5+) |
-| 58 | simples | GET /api/calculadora/simples-nacional/atividades | ReceitaFederal/calculadora-simples | — | pendente (M5+) |
-| 59 | simples | GET /api/calculadora/simples-nacional/atividades/{codigo} | ReceitaFederal/calculadora-simples | — | pendente (M5+) |
+| 54 | simples | GET /api/versao | ReceitaFederal/calculadora-simples | `internal/api/testdata/diferencial/simples_rotas.json` (caso curado Go × Java) | verde |
+| 55 | simples | POST /api/calculadora/observabilidade/simples-nacional | ReceitaFederal/calculadora-simples | `internal/simples/testdata/diferencial/casos.json` (casos curados Go × Java) | verde |
+| 56 | simples | POST /api/calculadora/observabilidade/simples-nacional/nao-assistido | ReceitaFederal/calculadora-simples | `internal/simples/testdata/diferencial/casos.json` (casos curados Go × Java) | verde |
+| 57 | simples | GET /api/calculadora/observabilidade/simples-nacional/erros | ReceitaFederal/calculadora-simples | `internal/api/testdata/diferencial/simples_rotas.json` (normalizado VSN→SIMPLES) | verde |
+| 58 | simples | GET /api/calculadora/simples-nacional/atividades | ReceitaFederal/calculadora-simples | `internal/simples/testdata/diferencial/atividades.json` (casos curados Go × Java) | verde |
+| 59 | simples | GET /api/calculadora/simples-nacional/atividades/{codigo} | ReceitaFederal/calculadora-simples | `internal/simples/testdata/diferencial/atividades.json` (casos curados Go × Java) | verde |
