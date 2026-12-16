@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"strings"
 	"testing"
 
@@ -425,5 +426,124 @@ func TestCompraGovEfetivaAntesDe2027MantemValoresOriginais(t *testing.T) {
 	}
 	if efetiva.PAliqCBS.String() != "8.4" && efetiva.PAliqCBS.String() != "8.40" {
 		t.Fatalf("alíquota CBS original inesperada: %s", efetiva.PAliqCBS.String())
+	}
+}
+
+func TestObservabilidadeGlobalDiferenciaAusenteEmBranco(t *testing.T) {
+	casos := []struct {
+		nome    string
+		corpo   string
+		codigo  string
+		pointer string
+		detalhe string
+	}{
+		{
+			nome:    "id_ausente",
+			corpo:   `{"versao":"1","municipio":4314902,"itens":[{"numero":1}]}`,
+			codigo:  "VAL-001",
+			pointer: "#/id",
+			detalhe: "must not be null",
+		},
+		{
+			nome:    "id_vazio",
+			corpo:   `{"id":"","versao":"1","municipio":4314902,"itens":[{"numero":1}]}`,
+			codigo:  "VAL-002",
+			pointer: "#/id",
+			detalhe: "must not be blank",
+		},
+		{
+			nome:    "id_espacos",
+			corpo:   `{"id":"   ","versao":"1","municipio":4314902,"itens":[{"numero":1}]}`,
+			codigo:  "VAL-002",
+			pointer: "#/id",
+			detalhe: "must not be blank",
+		},
+		{
+			nome:    "versao_ausente",
+			corpo:   `{"id":"op","municipio":4314902,"itens":[{"numero":1}]}`,
+			codigo:  "VAL-001",
+			pointer: "#/versao",
+			detalhe: "must not be null",
+		},
+		{
+			nome:    "versao_em_branco",
+			corpo:   `{"id":"op","versao":"  ","municipio":4314902,"itens":[{"numero":1}]}`,
+			codigo:  "VAL-002",
+			pointer: "#/versao",
+			detalhe: "must not be blank",
+		},
+	}
+	for _, caso := range casos {
+		t.Run(caso.nome, func(t *testing.T) {
+			res, err := servicoRegularTeste.Calcular(context.Background(), regime.Requisicao{
+				Operacao:     "calcularObservabilidadeRegimeGeral",
+				Corpo:        []byte(caso.corpo),
+				TipoConteudo: "application/json",
+			})
+			if err != nil {
+				t.Fatalf("erro inesperado: %v", err)
+			}
+			if res.Status != http.StatusUnprocessableEntity {
+				t.Fatalf("status inesperado: %d corpo=%s", res.Status, res.Corpo)
+			}
+			var p problemDetailErros
+			if err := json.Unmarshal(res.Corpo, &p); err != nil {
+				t.Fatalf("json inválido: %v corpo=%s", err, res.Corpo)
+			}
+			if p.Status != http.StatusUnprocessableEntity {
+				t.Fatalf("status do problem inesperado: %d", p.Status)
+			}
+			encontrou := false
+			for _, e := range p.Errors {
+				if e.Code == caso.codigo && e.Pointer == caso.pointer && strings.Contains(e.Detail, caso.detalhe) {
+					encontrou = true
+				}
+			}
+			if !encontrou {
+				t.Fatalf("esperava %s em %s com %q, obtido %+v", caso.codigo, caso.pointer, caso.detalhe, p.Errors)
+			}
+		})
+	}
+}
+
+func TestRespostaErrosGlobaisObservabilidadeRespeitaStatus(t *testing.T) {
+	casos := []struct {
+		nome   string
+		erros  []ErroDetalheSaida
+		status int
+	}{
+		{
+			nome:   "validacao",
+			erros:  []ErroDetalheSaida{{Code: "VAL-002", Title: "Campo obrigatório em branco"}},
+			status: http.StatusUnprocessableEntity,
+		},
+		{
+			nome:   "nao_implementado",
+			erros:  []ErroDetalheSaida{{Code: "REG-090", Title: "Operação não implementada"}},
+			status: http.StatusNotImplemented,
+		},
+		{
+			nome:   "erro_interno",
+			erros:  []ErroDetalheSaida{{Code: "REG-099", Title: "Erro interno do sistema"}},
+			status: http.StatusInternalServerError,
+		},
+	}
+	for _, caso := range casos {
+		t.Run(caso.nome, func(t *testing.T) {
+			res, err := respostaErrosGlobaisObservabilidade("http://localhost", caso.erros)
+			if err != nil {
+				t.Fatalf("erro inesperado: %v", err)
+			}
+			if res.Status != caso.status {
+				t.Fatalf("status inesperado: %d, esperado %d", res.Status, caso.status)
+			}
+			var p problemDetailErros
+			if err := json.Unmarshal(res.Corpo, &p); err != nil {
+				t.Fatalf("json inválido: %v corpo=%s", err, res.Corpo)
+			}
+			if p.Status != caso.status {
+				t.Fatalf("status do problem inesperado: %d, esperado %d", p.Status, caso.status)
+			}
+		})
 	}
 }

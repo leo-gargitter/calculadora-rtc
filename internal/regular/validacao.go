@@ -2,6 +2,7 @@ package regular
 
 import (
 	"fmt"
+	"net/http"
 	"strings"
 	"time"
 
@@ -54,8 +55,12 @@ func detalheCampo(campo, mensagem string, recebido *string) string {
 func textoRecebido(v string) *string { return &v }
 
 func validarObrigatorio(v string, presente bool, campo string, out *[]violacaoValidacao) {
-	if !presente || v == "" {
+	if !presente {
 		*out = append(*out, novaViolacao("VAL-001", campo, detalheCampo(campo, "must not be null", nil)))
+		return
+	}
+	if strings.TrimSpace(v) == "" {
+		*out = append(*out, novaViolacao("VAL-002", campo, detalheCampo(campo, "must not be blank", textoRecebido(v))))
 	}
 }
 
@@ -202,8 +207,8 @@ func validarItemBean(item *ItemEntrada, out *[]violacaoValidacao) {
 
 func validarBeanOperacao(op *OperacaoEntrada, validarItens bool) []violacaoValidacao {
 	var out []violacaoValidacao
-	validarObrigatorio(strings.TrimSpace(op.ID), op.ID != "", "id", &out)
-	validarObrigatorio(strings.TrimSpace(op.Versao), op.Versao != "", "versao", &out)
+	validarObrigatorio(op.ID, op.ID != "" || op.idPresente, "id", &out)
+	validarObrigatorio(op.Versao, op.Versao != "" || op.versaoPresente, "versao", &out)
 	if op.Municipio == nil {
 		out = append(out, novaViolacao("VAL-001", "municipio", detalheCampo("municipio", "must not be null", nil)))
 	} else {
@@ -286,17 +291,31 @@ type problemDetailErros struct {
 	Errors    []ErroDetalheSaida `json:"errors"`
 }
 
+func statusErrosObservabilidade(erros []ErroDetalheSaida) int {
+	status := http.StatusUnprocessableEntity
+	for _, e := range erros {
+		switch statusPorCodigo(e.Code) {
+		case http.StatusInternalServerError:
+			return http.StatusInternalServerError
+		case http.StatusNotImplemented:
+			status = http.StatusNotImplemented
+		}
+	}
+	return status
+}
+
 func respostaErrosGlobaisObservabilidade(baseURL string, erros []ErroDetalheSaida) (regime.Resultado, error) {
+	status := statusErrosObservabilidade(erros)
 	p := problemDetailErros{
 		Type:      "about:blank",
 		Title:     "Erros no processamento do cálculo",
-		Status:    422,
+		Status:    status,
 		Detail:    fmt.Sprintf("O cálculo contém %d erro(s).", len(erros)),
 		Instance:  "/api/calculadora/observabilidade/regime-geral",
 		Timestamp: time.Now().UTC().Format("2006-01-02T15:04:05.999999999Z07:00"),
 		Errors:    erros,
 	}
-	return resultadoJSON(422, p)
+	return resultadoJSON(status, p)
 }
 
 func detalhesValidacaoGlobais(baseURL string, vs []violacaoValidacao) []ErroDetalheSaida {

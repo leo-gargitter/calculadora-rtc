@@ -49,6 +49,32 @@ type OperacaoEntrada struct {
 	TpDoc           *int                      `json:"tpDoc"`
 	GCompraGov      *CompraGovernamentalInput `json:"gCompraGov"`
 	Itens           []ItemEntrada             `json:"itens"`
+
+	idPresente     bool
+	versaoPresente bool
+}
+
+func (o *OperacaoEntrada) UnmarshalJSON(dados []byte) error {
+	type alias OperacaoEntrada
+	var aux alias
+	if err := json.Unmarshal(dados, &aux); err != nil {
+		return err
+	}
+	*o = OperacaoEntrada(aux)
+	var campos map[string]json.RawMessage
+	if err := json.Unmarshal(dados, &campos); err != nil {
+		return err
+	}
+	o.idPresente = valorJSONPresente(campos["id"])
+	o.versaoPresente = valorJSONPresente(campos["versao"])
+	return nil
+}
+
+func valorJSONPresente(bruto json.RawMessage) bool {
+	if len(bruto) == 0 {
+		return false
+	}
+	return !bytes.Equal(bytes.TrimSpace(bruto), []byte("null"))
 }
 
 type CompraGovernamentalInput struct {
