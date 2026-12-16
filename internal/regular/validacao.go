@@ -258,11 +258,12 @@ func fieldsItens(campo string) string {
 }
 
 func erroValidacaoRegime(vs []violacaoValidacao) *Erro {
+	status := statusPorCodigo("REG-024")
 	return &Erro{
 		Codigo:     "REG-024",
 		Mensagem:   "Campos inválidos.",
 		Detalhes:   []string{detalheValidacaoRegime(vs)},
-		StatusCode: 400,
+		StatusCode: status,
 		Estado:     "INCONSISTENCIA_ENTRADA",
 	}
 }

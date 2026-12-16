@@ -104,11 +104,8 @@ var camposPadrao = map[string]string{
 
 func statusPorCodigo(codigo string) int {
 	switch codigo {
-	case "REG-002", "REG-003", "REG-004", "REG-005", "REG-008", "REG-019", "REG-020",
-		"CAL-001", "CAL-002", "CAL-003", "CAL-004", "CAL-009", "CAL-010", "CAL-011", "CAL-012":
-		return http.StatusNotFound
-	case "REG-021":
-		return http.StatusBadRequest
+	case "REG-090":
+		return http.StatusNotImplemented
 	case "REG-099", "CAL-999":
 		return http.StatusInternalServerError
 	default:

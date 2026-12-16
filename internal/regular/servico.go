@@ -249,14 +249,10 @@ func (s *Servico) prepararOperacao(ctx context.Context, op *OperacaoEntrada) (*c
 	if op.GCompraGov != nil {
 		tpEnteGov = op.GCompraGov.TpEnteGov
 		if tpEnteGov != nil && (*tpEnteGov < 1 || *tpEnteGov > 6) {
-			e := novoErro("REG-024", "gCompraGov.tpEnteGov", "Tipo de ente governamental inválido.")
-			e.StatusCode = http.StatusBadRequest
-			return nil, e
+			return nil, novoErro("REG-024", "gCompraGov.tpEnteGov", "Tipo de ente governamental inválido.")
 		}
 		if op.GCompraGov.TpOperGov != nil && (*op.GCompraGov.TpOperGov < 1 || *op.GCompraGov.TpOperGov > 5) {
-			e := novoErro("REG-024", "gCompraGov.tpOperGov", "Tipo de operação governamental inválido.")
-			e.StatusCode = http.StatusBadRequest
-			return nil, e
+			return nil, novoErro("REG-024", "gCompraGov.tpOperGov", "Tipo de operação governamental inválido.")
 		}
 		if tpEnteGov != nil {
 			texto, errR := s.Catalogo.RedutorCompraGovernamental(ctx, data)
