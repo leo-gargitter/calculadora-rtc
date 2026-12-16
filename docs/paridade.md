@@ -11,13 +11,13 @@ matriz do Simples ficou verde no diferencial.
 
 | # | Regime | Rota / operação | Java origem | Caso diferencial | Estado |
 |---|---|---|---|---|---|
-| 1 | regular | POST /api/calculadora/regime-geral | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 1 | regular | POST /api/calculadora/regime-geral | ReceitaFederal/calculadora-rtc | `internal/regular/testdata/diferencial/casos.json` (regime geral, Go × Java) | verde |
 | 2 | regular | POST /api/calculadora/pedagio | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
 | 3 | regular | POST /api/calculadora/xml/generate | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
 | 4 | regular | GET /api/calculadora/xml/generate | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
 | 5 | regular | POST /api/calculadora/xml/validate | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
 | 6 | regular | GET /api/calculadora/xml/validate | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
-| 7 | regular | POST /api/calculadora/observabilidade/regime-geral | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 7 | regular | POST /api/calculadora/observabilidade/regime-geral | ReceitaFederal/calculadora-rtc | `internal/regular/testdata/diferencial/casos.json` (observabilidade, Go × Java) | verde |
 | 8 | regular | GET /api/calculadora/observabilidade/erros | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
 | 9 | regular | POST /api/calculadora/base-calculo/base-calculo-unificada | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
 | 10 | regular | POST /api/calculadora/base-calculo/is-mercadorias | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
