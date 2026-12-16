@@ -66,3 +66,26 @@ O contrato da sombra está em `internal/sombra`:
 
 A troca do motor no MCP só deve acontecer com `divergencia_go_java_total`
 zerado por 7 dias consecutivos, conforme `docs/ARQUITETURA.md`.
+
+## Verificação do marco DONE
+
+`internal/sombra` avalia a janela de 7 dias de forma determinística
+(`AvaliarJanela`): todos os dias consecutivos precisam ter observação com pelo
+menos uma chamada em sombra e zero divergências; dia ausente, duplicado ou sem
+chamadas reprova.
+
+`cmd/rtc-done` combina a matriz de paridade 100% verde, a janela de sombra e a
+confirmação de `-race`/`staticcheck` limpos:
+
+```sh
+go run ./cmd/rtc-done \
+  -matriz docs/paridade.md \
+  -sombra-historico caminho/sombra-7d.json \
+  -fim-sombra 2026-12-15 \
+  -race-limpo -staticcheck-limpo
+```
+
+O histórico é um JSON sem payload/PII no formato
+`[{"dia":"2026-12-09","chamadas":42,"divergencias":0}, ...]`. O comando sai
+com código 0 só quando todos os critérios estão aprovados e imprime o parecer
+em JSON.
