@@ -8,7 +8,7 @@ No M5 entraram o cálculo do Simples Nacional (clássico e não assistido) e o h
 com casos curados contra o Java. No M6 entraram a consulta de atividades (com filtros de anexos, tpDoc e
 cClassTrib), as rotas restantes do serviço Java (`/versao`, `/versao/status` e catálogo de erros) e a
 matriz do Simples ficou verde no diferencial.
-No M8 entraram os endpoints de base de cálculo (unificada, IS de mercadorias, CBS/IBS de mercadorias e unificada NFS-e) e o grupo `gComponentesBC` do item, com validação/derivação da base e o diferencial curado contra o Java.
+No M8 entraram os endpoints de base de cálculo (unificada, IS de mercadorias, CBS/IBS de mercadorias e unificada NFS-e), o grupo `gComponentesBC` do item com validação/derivação da base, os códigos catalogados de erro da base NFS-e e o crédito presumido da operação (`gCredPresOper` e totais `vCredPres`/`vCredPresCondSus`) com diferencial curado contra o Java, incluindo casos com `gComponentesBC`.
 
 | # | Regime | Rota / operação | Java origem | Caso diferencial | Estado |
 |---|---|---|---|---|---|
