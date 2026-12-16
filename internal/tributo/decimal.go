@@ -228,6 +228,39 @@ func (d Decimal) Dividir(outro Decimal, escala int) (Decimal, error) {
 	return arredondarRacional(racional, escala), nil
 }
 
+// DividirContexto divide dois decimais arredondando HALF_EVEN para a
+// quantidade de dígitos significativos informada, seguindo a política de
+// divisão da calculadora (34 dígitos significativos no cálculo tributário).
+func (d Decimal) DividirContexto(outro Decimal, digitos int) (Decimal, error) {
+	if digitos < 1 {
+		return Decimal{}, ErrEscalaInvalida
+	}
+	if outro.valor.IsZero() {
+		return Decimal{}, ErrDivisaoPorZero
+	}
+	racional := new(big.Rat).Quo(d.valor.Rat(), outro.valor.Rat())
+	if racional.Sign() == 0 {
+		return Zero(0)
+	}
+	absoluto := new(big.Rat).Abs(racional)
+	um := big.NewRat(1, 1)
+	dez := big.NewRat(10, 1)
+	ordem := 0
+	for absoluto.Cmp(dez) >= 0 {
+		absoluto.Quo(absoluto, dez)
+		ordem++
+	}
+	for absoluto.Cmp(um) < 0 {
+		absoluto.Mul(absoluto, dez)
+		ordem--
+	}
+	escala := digitos - 1 - ordem
+	if escala < 0 {
+		escala = 0
+	}
+	return arredondarRacional(racional, escala), nil
+}
+
 // DivisaoPorCem divide por cem de forma exata, aumentando a escala em duas casas.
 func (d Decimal) DivisaoPorCem() Decimal {
 	return Decimal{
