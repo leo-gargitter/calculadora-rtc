@@ -205,6 +205,11 @@ func TestBaseUnificadaNfseCenarios(t *testing.T) {
 			`{"baseRG":null,"baseSN":null,"avisos":["E1302: Operação MEI: bases de cálculo não aplicáveis"],"erros":[]}`,
 		},
 		{
+			"mei_com_reg_ap_proibido",
+			`{"anoFatoGerador":2026,"opSimpNac":"2","situacao":"comum","regApIBSCBSSN":"1","vServ":"1000"}`,
+			`{"baseRG":null,"baseSN":null,"avisos":["E1302: Operação MEI: bases de cálculo não aplicáveis"],"erros":[{"codigo":"EXXX-REGAP","mensagem":"Campo regApIBSCBSSN proibido para não optante do Simples Nacional"}]}`,
+		},
+		{
 			"comum_optante_regAp1",
 			`{"anoFatoGerador":2026,"opSimpNac":"3","situacao":"comum","regApIBSCBSSN":"1","vServ":"500","vDescIncond":"20","vISSQN":"15","vPIS":"0.65","vCOFINS":"3.00"}`,
 			`{"baseRG":461.35,"baseSN":480.00,"avisos":[],"erros":[]}`,
