@@ -1,0 +1,47 @@
+name: Diferencial noturno
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diferencial:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache: true
+
+      - name: Harness diferencial (curado + gerado)
+        env:
+          REGULAR_ORACLE_URL: ${{ vars.REGULAR_ORACLE_URL }}
+          SIMPLES_ORACLE_URL: ${{ vars.SIMPLES_ORACLE_URL }}
+        run: |
+          go run ./cmd/rtc-diferencial \
+            -modo completo \
+            -max-casos 48 \
+            -relatorio-dir relatorios
+
+      - name: Publicar resumo
+        if: always()
+        run: |
+          if [ -f relatorios/diferencial.md ]; then
+            cat relatorios/diferencial.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Guardar relatório
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diferencial-noturno
+          path: relatorios/
+          if-no-files-found: warn

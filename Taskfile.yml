@@ -41,6 +41,11 @@ tasks:
     cmds:
       - go test -race -count=1 ./...
 
+  diferencial:
+    desc: Executa o harness diferencial Go x Java (curado + gerado) e grava o relatório
+    cmds:
+      - go run ./cmd/rtc-diferencial -modo completo -relatorio-dir relatorios
+
   build:
     desc: Compila os três binários (rtc-regular, rtc-simples, rtc)
     cmds:
