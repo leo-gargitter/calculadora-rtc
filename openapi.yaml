@@ -1,0 +1,940 @@
+openapi: 3.1.0
+info:
+  title: Calculadora RTC
+  version: 0.1.0
+  description: >-
+    Contrato HTTP base compatível com as calculadoras Java da Receita Federal.
+    Toda resposta carrega X-Catalogo-Versao e X-Service-Version; erros usam códigos
+    estáveis REG-0xx/SIMPLES-0xx do catálogo de erros.
+servers:
+  - url: /
+paths:
+  /api/calculadora/base-calculo/base-calculo-unificada:
+    post:
+      operationId: calcularBaseUnificada
+      tags:
+        - Base de Cálculo
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/base-calculo/base-calculo-unificada-nfse:
+    post:
+      operationId: calcularBaseUnificadaNfse
+      tags:
+        - Base de Cálculo
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/base-calculo/cbs-ibs-mercadorias:
+    post:
+      operationId: calcularCbsIbsMercadorias
+      tags:
+        - Base de Cálculo
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/base-calculo/is-mercadorias:
+    post:
+      operationId: calcularIsMercadorias
+      tags:
+        - Base de Cálculo
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/aliquota-municipio:
+    get:
+      operationId: consultarAliquotaMunicipio
+      tags:
+        - Dados Abertos
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/aliquota-uf:
+    get:
+      operationId: consultarAliquotaUf
+      tags:
+        - Dados Abertos
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/aliquota-uniao:
+    get:
+      operationId: consultarAliquotaUniao
+      tags:
+        - Dados Abertos
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/ator/grupos:
+    get:
+      operationId: consultarAtoresAgrupados
+      tags:
+        - Dados Abertos
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/classificacoes-tributarias/cbs-ibs:
+    get:
+      operationId: consultarClassificacoesTributariasCbsIbs
+      tags:
+        - Dados Abertos
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/classificacoes-tributarias/cbs-ibs/class-trib/{cClassTrib}:
+    get:
+      operationId: consultarClassificacaoTributariaCbsIbsPorCodigo
+      tags:
+        - Dados Abertos
+      parameters:
+        - name: cClassTrib
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/classificacoes-tributarias/cbs-ibs/por-atores:
+    get:
+      operationId: consultarClassificacoesTributariasCbsIbsPorAtores
+      tags:
+        - Dados Abertos
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/classificacoes-tributarias/cbs-ibs/{cst}:
+    get:
+      operationId: listarPorCstCbsIbs
+      tags:
+        - Dados Abertos
+      parameters:
+        - name: cst
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/classificacoes-tributarias/cbs-ibs/{siglaDfe}/{cClassTrib}:
+    get:
+      operationId: consultarValidadeDfeClassificacaoTributaria
+      tags:
+        - Dados Abertos
+      parameters:
+        - name: siglaDfe
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: cClassTrib
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/classificacoes-tributarias/imposto-seletivo:
+    get:
+      operationId: consultarClassificacoesTributariasImpostoSeletivo
+      tags:
+        - Dados Abertos
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/classificacoes-tributarias/imposto-seletivo/{cst}:
+    get:
+      operationId: listarPorCstImpostoSeletivo
+      tags:
+        - Dados Abertos
+      parameters:
+        - name: cst
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/classificacoes-tributarias/is/class-trib/{cClassTrib}:
+    get:
+      operationId: consultarClassificacaoTributariaIsPorCodigo
+      tags:
+        - Dados Abertos
+      parameters:
+        - name: cClassTrib
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/classificacoes-tributarias/nbs:
+    get:
+      operationId: listarClassificacoesTributariasPorNbs
+      tags:
+        - Dados Abertos
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/classificacoes-tributarias/nbs-aplicavel:
+    get:
+      operationId: validarNbsAplicavel
+      tags:
+        - Dados Abertos
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/classificacoes-tributarias/ncm-aplicavel:
+    get:
+      operationId: validarNcmAplicavel
+      tags:
+        - Dados Abertos
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/classificacoes-tributarias/{idSituacaoTributaria}:
+    get:
+      operationId: consultarClassificacoesTributariasPorIdSituacaoTributaria
+      tags:
+        - Dados Abertos
+      parameters:
+        - name: idSituacaoTributaria
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/dfe/grupos:
+    get:
+      operationId: consultarTiposDfeAgrupados
+      tags:
+        - Dados Abertos
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/fundamentacoes-legais:
+    get:
+      operationId: consultarFundamentacoesLegais
+      tags:
+        - Dados Abertos
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/nbs:
+    get:
+      operationId: consultarNbs
+      tags:
+        - Dados Abertos
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/nbs-aplicaveis:
+    get:
+      operationId: listarNbsAplicaveisPorClassificacao
+      tags:
+        - Dados Abertos
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/nbs/lista:
+    get:
+      operationId: listarNbs
+      tags:
+        - Dados Abertos
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/ncm:
+    get:
+      operationId: consultarNcm
+      tags:
+        - Dados Abertos
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/ncm/vigentes:
+    get:
+      operationId: consultarNcmsVigentes
+      tags:
+        - Dados Abertos
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/nomenclatura/{siglaDfe}/{cClassTrib}:
+    get:
+      operationId: consultarNomenclatura
+      tags:
+        - Dados Abertos
+      parameters:
+        - name: siglaDfe
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: cClassTrib
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/redutores-compra-governamental:
+    get:
+      operationId: consultarRedutoresCompraGovernamental
+      tags:
+        - Dados Abertos
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/situacoes-tributarias/cbs-ibs:
+    get:
+      operationId: consultarCstsComClassificacoesCbsIbs
+      tags:
+        - Dados Abertos
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/situacoes-tributarias/imposto-seletivo:
+    get:
+      operationId: consultarSituacoesTributariasImpostoSeletivo
+      tags:
+        - Dados Abertos
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/situacoes-tributarias/is:
+    get:
+      operationId: consultarCstsComClassificacoesIs
+      tags:
+        - Dados Abertos
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/transferencias-cbs:
+    get:
+      operationId: consultarTransferenciasCBS
+      tags:
+        - Dados Abertos
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/transferencias-ibs:
+    get:
+      operationId: consultarTransferenciasIBS
+      tags:
+        - Dados Abertos
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/ufs:
+    get:
+      operationId: consultarUfs
+      tags:
+        - Dados Abertos
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/ufs/municipios:
+    get:
+      operationId: consultarMunicipiosPorSiglaUf
+      tags:
+        - Dados Abertos
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/dados-abertos/versao:
+    get:
+      operationId: consultarVersaoDadosAbertos
+      tags:
+        - Dados Abertos
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/nfse/base-calculo:
+    post:
+      operationId: calcularBaseCalculoNfse
+      tags:
+        - NFS-e
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/nfse/indicador-operacao:
+    get:
+      operationId: consultarIndicadoresOperacao
+      tags:
+        - NFS-e
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/nfse/indicador-operacao/validate:
+    post:
+      operationId: validarIndicadorOperacao
+      tags:
+        - NFS-e
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/nfse/locais-fornecimento:
+    get:
+      operationId: consultarLocaisFornecimento
+      tags:
+        - NFS-e
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/nfse/locais-incidencia:
+    get:
+      operationId: consultarLocaisIncidencia
+      tags:
+        - NFS-e
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/nfse/local-operacao:
+    get:
+      operationId: consultarLocalOperacao
+      tags:
+        - NFS-e
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/nfse/situacoes-classificacoes-tributarias:
+    get:
+      operationId: consultarSituacoesClassificacoesPorNbs
+      tags:
+        - NFS-e
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/observabilidade/erros:
+    get:
+      operationId: consultarErroRegular
+      tags:
+        - Observabilidade
+      responses:
+        '200':
+          description: Código de erro catalogado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroDescricao'
+        '404':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/observabilidade/regime-geral:
+    post:
+      operationId: calcularObservabilidadeRegimeGeral
+      tags:
+        - Observabilidade
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/observabilidade/simples-nacional:
+    post:
+      operationId: calcularObservabilidadeSimplesNacional
+      tags:
+        - Simples Nacional
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/observabilidade/simples-nacional/erros:
+    get:
+      operationId: consultarErroSimples
+      tags:
+        - Simples Nacional
+      responses:
+        '200':
+          description: Código de erro catalogado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroDescricao'
+        '404':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/observabilidade/simples-nacional/nao-assistido:
+    post:
+      operationId: calcularObservabilidadeSimplesNacionalNaoAssistido
+      tags:
+        - Simples Nacional
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/pedagio:
+    post:
+      operationId: calcularPedagio
+      tags:
+        - Pedágio
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/regime-geral:
+    post:
+      operationId: calcularRegimeGeral
+      tags:
+        - Calculadora
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/simples-nacional/atividades:
+    get:
+      operationId: listarAtividadesSimplesNacional
+      tags:
+        - Simples Nacional
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/simples-nacional/atividades/{codigo}:
+    get:
+      operationId: buscarAtividadeSimplesNacional
+      tags:
+        - Simples Nacional
+      parameters:
+        - name: codigo
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/xml/generate:
+    get:
+      operationId: listarDocumentosGeracao
+      tags:
+        - XML
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+    post:
+      operationId: gerarXml
+      tags:
+        - XML
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/calculadora/xml/validate:
+    get:
+      operationId: listarDocumentosValidacao
+      tags:
+        - XML
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+    post:
+      operationId: validarXml
+      tags:
+        - XML
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/versao:
+    get:
+      operationId: consultarVersao
+      tags:
+        - Versão
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+  /api/versao/status:
+    get:
+      operationId: consultarVersaoStatus
+      tags:
+        - Versão
+      responses:
+        '200':
+          description: Operação executada com sucesso
+        '400':
+          $ref: '#/components/responses/ErroPadrao'
+        '422':
+          $ref: '#/components/responses/ErroPadrao'
+        '500':
+          $ref: '#/components/responses/ErroPadrao'
+components:
+  headers:
+    X-Catalogo-Versao:
+      description: Versão do catálogo oficial embutido
+      schema:
+        type: string
+    X-Service-Version:
+      description: Versão do binário em execução
+      schema:
+        type: string
+  schemas:
+    ErroResposta:
+      type: object
+      required: [codigo, mensagem]
+      properties:
+        codigo:
+          type: string
+          examples: [REG-020]
+        mensagem:
+          type: string
+        detalhes:
+          type: array
+          items:
+            type: string
+    ErroDescricao:
+      type: object
+      required: [codigo, titulo, descricao]
+      properties:
+        codigo:
+          type: string
+          examples: [REG-020]
+        titulo:
+          type: string
+        descricao:
+          type: string
+  responses:
+    ErroPadrao:
+      description: Erro com código estável
+      headers:
+        X-Catalogo-Versao:
+          $ref: '#/components/headers/X-Catalogo-Versao'
+        X-Service-Version:
+          $ref: '#/components/headers/X-Service-Version'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErroResposta'
