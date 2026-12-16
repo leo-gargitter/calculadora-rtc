@@ -329,14 +329,3 @@ func detalheErroGlobal(baseURL string, e *Erro) ErroDetalheSaida {
 		Detail:  detalhe,
 	}
 }
-
-func validacaoItemParaErro(v violacaoValidacao) *Erro {
-	return &Erro{
-		Codigo:     v.codigo,
-		Mensagem:   v.titulo,
-		Detalhes:   []string{v.detalhe},
-		Campo:      v.campo,
-		StatusCode: 422,
-		Estado:     "INCONSISTENCIA_ENTRADA",
-	}
-}
