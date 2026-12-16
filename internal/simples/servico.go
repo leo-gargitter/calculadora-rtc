@@ -670,30 +670,21 @@ func (s *Servico) processarItem(ctx context.Context, c *contextoItens, index int
 	}
 	baseCalculo, baseOK := validarValorMonetario(item.BaseCalculo, "baseCalculo", 1, 2, col)
 
-	estruturaNomenclaturaValida := true
 	if strings.TrimSpace(ncm) != "" && strings.TrimSpace(item.NBS) != "" {
 		col.adicionarErro(41, "ncm", "Não é permitido informar NCM e NBS simultaneamente para um item")
-		estruturaNomenclaturaValida = false
-	} else {
-		if strings.TrimSpace(ncm) != "" {
-			if len(ncm) != 8 || !somenteDigitosASCII(ncm) {
-				col.adicionarErro(51, "ncm", "O NCM deve conter exclusivamente 8 dígitos ASCII, sem espaços ou símbolos.")
-				estruturaNomenclaturaValida = false
-			} else if _, err := s.Catalogo.ConsultarNCM(ctx, ncm, c.data); err != nil {
-				col.adicionarErro(49, "ncm", fmt.Sprintf("NCM de código %s não encontrada para a data %s", ncm, c.data))
-				estruturaNomenclaturaValida = false
-			}
-		} else if strings.TrimSpace(item.NBS) != "" {
-			if len(item.NBS) != 9 || !somenteDigitosASCII(item.NBS) {
-				col.adicionarErro(51, "nbs", "O NBS deve conter exclusivamente 9 dígitos ASCII, sem espaços ou símbolos.")
-				estruturaNomenclaturaValida = false
-			} else if _, err := s.Catalogo.ConsultarNBS(ctx, item.NBS, c.data); err != nil {
-				col.adicionarErro(50, "nbs", fmt.Sprintf("NBS de código %s não encontrada para a data %s", item.NBS, c.data))
-				estruturaNomenclaturaValida = false
-			}
+	} else if strings.TrimSpace(ncm) != "" {
+		if len(ncm) != 8 || !somenteDigitosASCII(ncm) {
+			col.adicionarErro(51, "ncm", "O NCM deve conter exclusivamente 8 dígitos ASCII, sem espaços ou símbolos.")
+		} else if _, err := s.Catalogo.ConsultarNCM(ctx, ncm, c.data); err != nil {
+			col.adicionarErro(49, "ncm", fmt.Sprintf("NCM de código %s não encontrada para a data %s", ncm, c.data))
+		}
+	} else if strings.TrimSpace(item.NBS) != "" {
+		if len(item.NBS) != 9 || !somenteDigitosASCII(item.NBS) {
+			col.adicionarErro(51, "nbs", "O NBS deve conter exclusivamente 9 dígitos ASCII, sem espaços ou símbolos.")
+		} else if _, err := s.Catalogo.ConsultarNBS(ctx, item.NBS, c.data); err != nil {
+			col.adicionarErro(50, "nbs", fmt.Sprintf("NBS de código %s não encontrada para a data %s", item.NBS, c.data))
 		}
 	}
-	_ = estruturaNomenclaturaValida
 
 	var valorIS *tributo.Decimal
 	if c.admiteIS {
@@ -710,7 +701,6 @@ func (s *Servico) processarItem(ctx context.Context, c *contextoItens, index int
 
 	classTrib := strings.TrimSpace(item.CClassTrib)
 	var tipoReceita *catalogo.TipoReceitaBrutaSimples
-	var classificacao *catalogo.ClassificacaoTributariaSimples
 	if classTrib == "" {
 		col.adicionarErro(20, "cClassTrib", "O código de classificação tributária (cClassTrib) é obrigatório e não foi informado.")
 	} else {
@@ -718,7 +708,6 @@ func (s *Servico) processarItem(ctx context.Context, c *contextoItens, index int
 		if err != nil {
 			col.adicionarErro(21, "cClassTrib", fmt.Sprintf("O cClassTrib '%s' não existe ou não está vigente na data '%s': o tpRBSN não pôde ser determinado.", classTrib, c.data))
 		} else {
-			classificacao = &cl
 			vinculada, _ := s.Catalogo.ClassificacaoTributariaSimplesVinculadaAoTipoDFe(ctx, classTrib, c.tpDoc, c.data)
 			if !vinculada {
 				col.adicionarErro(22, "cClassTrib", fmt.Sprintf("O cClassTrib '%s' não é admissível para o tipo de documento fiscal %d.", classTrib, c.tpDoc))
@@ -732,7 +721,6 @@ func (s *Servico) processarItem(ctx context.Context, c *contextoItens, index int
 			}
 		}
 	}
-	_ = classificacao
 
 	calculaTributos := c.regime.CalculaTributos
 	atividade := atividadeItem{}
@@ -808,9 +796,6 @@ func (s *Servico) processarItem(ctx context.Context, c *contextoItens, index int
 		*resOut = resolucao
 	}
 
-	if c.classico && valorIS == nil && c.admiteIS && !col.temErros() {
-		// valorIS já foi validado; nil só ocorre quando não informado (erro).
-	}
 	insumo := insumoCalculo{
 		regime:           c.regime,
 		tipoReceita:      *tipoReceita,
