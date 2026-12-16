@@ -22,10 +22,11 @@ const baseURLPadrao = "http://localhost"
 type Servico struct {
 	Catalogo *catalogo.Catalogo
 	BaseURL  string
+	Relogio  func() time.Time
 }
 
 func NovoServico(cat *catalogo.Catalogo) *Servico {
-	return &Servico{Catalogo: cat, BaseURL: baseURLPadrao}
+	return &Servico{Catalogo: cat, BaseURL: baseURLPadrao, Relogio: time.Now}
 }
 
 func (s *Servico) Calcular(ctx context.Context, req regime.Requisicao) (regime.Resultado, error) {
@@ -42,6 +43,37 @@ func (s *Servico) Calcular(ctx context.Context, req regime.Requisicao) (regime.R
 		return s.processarCbsIbsMercadorias(req.Corpo)
 	case "calcularBaseUnificadaNfse":
 		return s.processarBaseUnificadaNfse(req.Corpo)
+	case "calcularPedagio":
+		return s.processarPedagio(ctx, req.Corpo)
+	case "calcularBaseCalculoNfse":
+		return s.processarBaseCalculoNfse(req.Corpo)
+	case "validarIndicadorOperacao":
+		return s.processarValidarIndicadorOperacao(ctx, req.Corpo)
+	case "consultarLocalOperacao":
+		return s.consultarLocalOperacao(ctx, req)
+	case "consultarIndicadoresOperacao":
+		return s.consultarIndicadoresOperacao(ctx, req)
+	case "consultarLocaisFornecimento":
+		return s.consultarLocaisFornecimento(req)
+	case "consultarLocaisIncidencia":
+		return s.consultarLocaisIncidencia(req)
+	case "consultarSituacoesClassificacoesPorNbs":
+		return s.consultarSituacoesClassificacoesPorNbs(ctx, req)
+	case "gerarXml", "listarDocumentosGeracao", "validarXml", "listarDocumentosValidacao":
+		return s.processarXML(ctx, req)
+	case "consultarUfs", "consultarMunicipiosPorSiglaUf", "consultarCstsComClassificacoesCbsIbs",
+		"consultarClassificacoesTributariasPorIdSituacaoTributaria", "listarPorCstImpostoSeletivo",
+		"listarPorCstCbsIbs", "consultarClassificacaoTributariaCbsIbsPorCodigo",
+		"consultarClassificacaoTributariaIsPorCodigo", "consultarClassificacoesTributariasCbsIbs",
+		"consultarClassificacoesTributariasCbsIbsPorAtores", "consultarClassificacoesTributariasImpostoSeletivo",
+		"listarClassificacoesTributariasPorNbs", "consultarSituacoesTributariasImpostoSeletivo",
+		"consultarNcm", "consultarNcmsVigentes", "consultarNbs", "listarNbs",
+		"listarNbsAplicaveisPorClassificacao", "consultarFundamentacoesLegais", "consultarAliquotaUniao",
+		"consultarAliquotaUf", "consultarAliquotaMunicipio", "consultarValidadeDfeClassificacaoTributaria",
+		"consultarCstsComClassificacoesIs", "consultarTiposDfeAgrupados", "consultarVersaoDadosAbertos",
+		"consultarRedutoresCompraGovernamental", "consultarTransferenciasCBS", "consultarTransferenciasIBS",
+		"consultarNomenclatura", "consultarAtoresAgrupados", "validarNbsAplicavel", "validarNcmAplicavel":
+		return s.processarDadosAbertos(ctx, req)
 	default:
 		return regime.Resultado{}, &Erro{
 			Codigo:     "REG-090",
