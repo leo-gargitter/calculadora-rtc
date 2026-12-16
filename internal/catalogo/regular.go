@@ -118,7 +118,7 @@ func (c *Catalogo) ConsultarClassificacaoRegular(ctx context.Context, codigo str
 		        AND ? BETWEEN substr(tb.TBTO_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(tb.TBTO_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		  )
 		ORDER BY ct.CLTR_ID DESC
-		LIMIT 1`, codigo, data, data, tributoID, data, data, data).
+		LIMIT 1`, codigo, data, data, tributoID, data, data).
 		Scan(&cl.ID, &cl.Codigo, &cl.Descricao, &cl.MemoriaCalculo, &cl.TipoAliquota,
 			&cl.SituacaoID, &cl.CST, &gIBS, &gRed, &gDif, &gMono,
 			&gMPadrao, &gMReten, &gMRet, &gMDif,
