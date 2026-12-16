@@ -169,26 +169,51 @@ func (s *Servidor) Iniciar(ctx context.Context) error {
 	}
 }
 
+type erroEstruturado interface {
+	error
+	StatusHTTP() int
+	CodigoErro() string
+	MensagemErro() string
+	DetalhesErro() []string
+}
+
 func (s *Servidor) tratarErro(err error, c echo.Context) {
 	if c.Response().Committed {
 		return
 	}
 
 	status := http.StatusInternalServerError
-	var httpErr *echo.HTTPError
-	if errors.As(err, &httpErr) && httpErr.Code >= 400 && httpErr.Code <= 599 {
-		status = httpErr.Code
+	var resposta middleware.ErroResposta
+	var estruturado erroEstruturado
+	if errors.As(err, &estruturado) {
+		status = estruturado.StatusHTTP()
+		if status < 400 || status > 599 {
+			status = http.StatusInternalServerError
+		}
+		codigo := estruturado.CodigoErro()
+		if codigo == "" {
+			codigo = "HTTP-" + strconv.Itoa(status)
+		}
+		resposta = middleware.ErroResposta{
+			Codigo:   codigo,
+			Mensagem: estruturado.MensagemErro(),
+			Detalhes: estruturado.DetalhesErro(),
+		}
+	} else {
+		var httpErr *echo.HTTPError
+		if errors.As(err, &httpErr) && httpErr.Code >= 400 && httpErr.Code <= 599 {
+			status = httpErr.Code
+		}
+		var maxBytesErr *http.MaxBytesError
+		if errors.As(err, &maxBytesErr) {
+			status = http.StatusRequestEntityTooLarge
+		}
+		resposta = middleware.ErroResposta{
+			Codigo:   "HTTP-" + strconv.Itoa(status),
+			Mensagem: mensagemStatus(status),
+		}
 	}
-	var maxBytesErr *http.MaxBytesError
-	if errors.As(err, &maxBytesErr) {
-		status = http.StatusRequestEntityTooLarge
-	}
-
-	codigo := "HTTP-" + strconv.Itoa(status)
-	resposta := middleware.ErroResposta{
-		Codigo:   codigo,
-		Mensagem: mensagemStatus(status),
-	}
+	codigo := resposta.Codigo
 
 	atributos := []any{
 		slog.String("codigo", codigo),
