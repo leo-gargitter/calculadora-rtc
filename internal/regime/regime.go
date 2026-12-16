@@ -27,3 +27,16 @@ type Resultado struct {
 type Regime interface {
 	Calcular(ctx context.Context, requisicao Requisicao) (Resultado, error)
 }
+
+// ResultadoJSON monta um Resultado com corpo JSON serializado a partir de tipos fixos.
+func ResultadoJSON(status int, corpo any) (Resultado, error) {
+	dados, err := json.Marshal(corpo)
+	if err != nil {
+		return Resultado{}, err
+	}
+	return Resultado{
+		Status:       status,
+		Corpo:        dados,
+		TipoConteudo: "application/json",
+	}, nil
+}

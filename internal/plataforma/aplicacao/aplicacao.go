@@ -15,11 +15,14 @@ import (
 	"github.com/leo-gargitter/calculadora-rtc/internal/plataforma/servidor"
 	"github.com/leo-gargitter/calculadora-rtc/internal/plataforma/telemetria"
 	"github.com/leo-gargitter/calculadora-rtc/internal/plataforma/versao"
+	"github.com/leo-gargitter/calculadora-rtc/internal/regime"
 )
 
 // Opcoes descreve o serviço a subir e o registro de rotas específicas.
 type Opcoes struct {
 	Servico         string
+	Regular         regime.Regime
+	Simples         regime.Regime
 	ConfigurarRotas func(*echo.Echo)
 }
 
@@ -62,7 +65,11 @@ func Executar(ctx context.Context, opcoes Opcoes) error {
 	if err != nil {
 		return err
 	}
-	api.Registrar(srv.Echo(), api.Opcoes{Servico: cfg.Servico})
+	api.Registrar(srv.Echo(), api.Opcoes{
+		Servico: cfg.Servico,
+		Regular: opcoes.Regular,
+		Simples: opcoes.Simples,
+	})
 	if opcoes.ConfigurarRotas != nil {
 		opcoes.ConfigurarRotas(srv.Echo())
 	}

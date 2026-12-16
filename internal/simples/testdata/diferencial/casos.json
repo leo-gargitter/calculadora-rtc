@@ -1,0 +1,1341 @@
+[
+  {
+    "nome": "classico_basico",
+    "caminho": "/calculadora/observabilidade/simples-nacional",
+    "operacao": "calcularTributosSimplesNacional",
+    "requisicao": {
+      "id": "c",
+      "versao": "2",
+      "data": "2027-03-15",
+      "tpDoc": "55",
+      "CRT": "1",
+      "itens": [
+        {
+          "numero": 1,
+          "cAtivSN": "01",
+          "cClassTrib": "000001",
+          "baseCalculo": "1000.00",
+          "valorImpostoSeletivo": "0.00",
+          "pIBSSN": "0.0129",
+          "pCBSSN": "1.1612"
+        }
+      ]
+    },
+    "resposta": {
+      "oper": {
+        "data": "2027-03-15",
+        "tpDoc": "55",
+        "CRT": "1"
+      },
+      "objetos": [
+        {
+          "nObj": 1,
+          "estadoItem": "CALCULADO",
+          "tribCalc": {
+            "vRBSNitem": "1000.00",
+            "tpRBSN": 1,
+            "tpRBSNDescricao": "Receita bruta - interna",
+            "vBC": "1000.00",
+            "pIBSSN": "0.0129",
+            "vIBSSN": "0.13",
+            "vIBSPendSusp": "0.00",
+            "pCBSSN": "1.1612",
+            "vCBSSN": "11.61",
+            "vCBSPendSusp": "0.00",
+            "IS": {
+              "valor": "0.00"
+            },
+            "totalItem": "11.74",
+            "memoriaCalculo": {
+              "cbs": "Receita bruta do Simples Nacional de R$ 1.000,00 (Receita bruta - interna). A base de cálculo utilizada é de R$ 1.000,00, com alíquota efetiva de 1,1612%. Valor devido de R$ 11,61 e pendente/suspenso de R$ 0,00.",
+              "ibs": "Receita bruta do Simples Nacional de R$ 1.000,00 (Receita bruta - interna). A base de cálculo utilizada é de R$ 1.000,00, com alíquota efetiva de 0,0129%. Valor devido de R$ 0,13 e pendente/suspenso de R$ 0,00."
+            }
+          }
+        }
+      ],
+      "total": {
+        "vRBSNtot": "1000.00",
+        "vBC": "1000.00",
+        "vIBSSNtot": "0.13",
+        "vIBSSNtotPendSusp": "0.00",
+        "vCBSSNtot": "11.61",
+        "vCBSSNtotPendSusp": "0.00",
+        "totalIs": "0.00",
+        "totalTributos": "11.74"
+      }
+    }
+  },
+  {
+    "nome": "classico_crt2_sem_ibs",
+    "caminho": "/calculadora/observabilidade/simples-nacional",
+    "operacao": "calcularTributosSimplesNacional",
+    "requisicao": {
+      "id": "c",
+      "versao": "2",
+      "data": "2027-03-15",
+      "tpDoc": "55",
+      "CRT": "2",
+      "itens": [
+        {
+          "numero": 1,
+          "cAtivSN": "01",
+          "cClassTrib": "000001",
+          "baseCalculo": "1000.00",
+          "valorImpostoSeletivo": "0.00",
+          "pIBSSN": "0.0129",
+          "pCBSSN": "1.1612"
+        }
+      ]
+    },
+    "resposta": {
+      "oper": {
+        "data": "2027-03-15",
+        "tpDoc": "55",
+        "CRT": "2"
+      },
+      "objetos": [
+        {
+          "nObj": 1,
+          "estadoItem": "CALCULADO",
+          "tribCalc": {
+            "vRBSNitem": "1000.00",
+            "tpRBSN": 1,
+            "tpRBSNDescricao": "Receita bruta - interna",
+            "vBC": "1000.00",
+            "pCBSSN": "1.1612",
+            "vCBSSN": "11.61",
+            "vCBSPendSusp": "0.00",
+            "IS": {
+              "valor": "0.00"
+            },
+            "totalItem": "11.61",
+            "memoriaCalculo": {
+              "cbs": "Receita bruta do Simples Nacional de R$ 1.000,00 (Receita bruta - interna). A base de cálculo utilizada é de R$ 1.000,00, com alíquota efetiva de 1,1612%. Valor devido de R$ 11,61 e pendente/suspenso de R$ 0,00."
+            }
+          }
+        }
+      ],
+      "total": {
+        "vRBSNtot": "1000.00",
+        "vBC": "1000.00",
+        "vCBSSNtot": "11.61",
+        "vCBSSNtotPendSusp": "0.00",
+        "totalIs": "0.00",
+        "totalTributos": "11.61"
+      }
+    }
+  },
+  {
+    "nome": "classico_crt3_pendente",
+    "caminho": "/calculadora/observabilidade/simples-nacional",
+    "operacao": "calcularTributosSimplesNacional",
+    "requisicao": {
+      "id": "c",
+      "versao": "2",
+      "data": "2027-03-15",
+      "tpDoc": "55",
+      "CRT": "3",
+      "itens": [
+        {
+          "numero": 1,
+          "cAtivSN": "01",
+          "cClassTrib": "000001",
+          "baseCalculo": "1000.00",
+          "valorImpostoSeletivo": "0.00",
+          "pIBSSN": "0.0129",
+          "pCBSSN": "1.1612"
+        }
+      ],
+      "tpRegimeIBSCBS": "2"
+    },
+    "resposta": {
+      "oper": {
+        "data": "2027-03-15",
+        "tpDoc": "55",
+        "CRT": "3",
+        "tpRegimeIBSCBS": "2"
+      },
+      "objetos": [
+        {
+          "nObj": 1,
+          "estadoItem": "CALCULADO",
+          "tribCalc": {
+            "vRBSNitem": "1000.00",
+            "tpRBSN": 1,
+            "tpRBSNDescricao": "Receita bruta - interna",
+            "vBC": "1000.00",
+            "pIBSSN": "0.0129",
+            "vIBSSN": "0.00",
+            "vIBSPendSusp": "0.13",
+            "pCBSSN": "1.1612",
+            "vCBSSN": "0.00",
+            "vCBSPendSusp": "11.61",
+            "IS": {
+              "valor": "0.00"
+            },
+            "totalItem": "0.00",
+            "memoriaCalculo": {
+              "cbs": "Receita bruta do Simples Nacional de R$ 1.000,00 (Receita bruta - interna). A base de cálculo utilizada é de R$ 1.000,00, com alíquota efetiva de 1,1612%. Valor devido de R$ 0,00 e pendente/suspenso de R$ 11,61.",
+              "ibs": "Receita bruta do Simples Nacional de R$ 1.000,00 (Receita bruta - interna). A base de cálculo utilizada é de R$ 1.000,00, com alíquota efetiva de 0,0129%. Valor devido de R$ 0,00 e pendente/suspenso de R$ 0,13."
+            }
+          }
+        }
+      ],
+      "total": {
+        "vRBSNtot": "1000.00",
+        "vBC": "1000.00",
+        "vIBSSNtot": "0.00",
+        "vIBSSNtotPendSusp": "0.13",
+        "vCBSSNtot": "0.00",
+        "vCBSSNtotPendSusp": "11.61",
+        "totalIs": "0.00",
+        "totalTributos": "0.00"
+      }
+    }
+  },
+  {
+    "nome": "classico_compra_gov_uniao",
+    "caminho": "/calculadora/observabilidade/simples-nacional",
+    "operacao": "calcularTributosSimplesNacional",
+    "requisicao": {
+      "id": "c",
+      "versao": "2",
+      "data": "2027-03-15",
+      "tpDoc": "55",
+      "CRT": "1",
+      "itens": [
+        {
+          "numero": 1,
+          "cAtivSN": "01",
+          "cClassTrib": "000001",
+          "baseCalculo": "1000.00",
+          "valorImpostoSeletivo": "0.00",
+          "pIBSSN": "0.0129",
+          "pCBSSN": "1.1612"
+        }
+      ],
+      "tpEnteGov": "1"
+    },
+    "resposta": {
+      "oper": {
+        "data": "2027-03-15",
+        "tpDoc": "55",
+        "CRT": "1",
+        "tpEnteGov": "1"
+      },
+      "objetos": [
+        {
+          "nObj": 1,
+          "estadoItem": "CALCULADO",
+          "tribCalc": {
+            "vRBSNitem": "1000.00",
+            "tpRBSN": 1,
+            "tpRBSNDescricao": "Receita bruta - interna",
+            "vBC": "1000.00",
+            "pIBSSN": "0.00",
+            "vIBSSN": "0.00",
+            "vIBSPendSusp": "0.00",
+            "pCBSSN": "1.1741",
+            "vCBSSN": "11.74",
+            "vCBSPendSusp": "0.00",
+            "IS": {
+              "valor": "0.00"
+            },
+            "totalItem": "11.74",
+            "memoriaCalculo": {
+              "cbs": "Receita bruta do Simples Nacional de R$ 1.000,00 (Receita bruta - interna). A base de cálculo utilizada é de R$ 1.000,00, com alíquota efetiva de 1,1741%. Valor devido de R$ 11,74 e pendente/suspenso de R$ 0,00.",
+              "ibs": "Receita bruta do Simples Nacional de R$ 1.000,00 (Receita bruta - interna). A base de cálculo utilizada é de R$ 1.000,00, com alíquota efetiva de 0,00%. Valor devido de R$ 0,00 e pendente/suspenso de R$ 0,00."
+            }
+          }
+        }
+      ],
+      "total": {
+        "vRBSNtot": "1000.00",
+        "vBC": "1000.00",
+        "vIBSSNtot": "0.00",
+        "vIBSSNtotPendSusp": "0.00",
+        "vCBSSNtot": "11.74",
+        "vCBSSNtotPendSusp": "0.00",
+        "totalIs": "0.00",
+        "totalTributos": "11.74"
+      }
+    }
+  },
+  {
+    "nome": "classico_compra_gov_estado",
+    "caminho": "/calculadora/observabilidade/simples-nacional",
+    "operacao": "calcularTributosSimplesNacional",
+    "requisicao": {
+      "id": "c",
+      "versao": "2",
+      "data": "2029-03-15",
+      "tpDoc": "55",
+      "CRT": "1",
+      "itens": [
+        {
+          "numero": 1,
+          "cAtivSN": "01",
+          "cClassTrib": "000001",
+          "baseCalculo": "1000.00",
+          "valorImpostoSeletivo": "0.00",
+          "pIBSSN": "0.0129",
+          "pCBSSN": "1.1612"
+        }
+      ],
+      "tpEnteGov": "2"
+    },
+    "resposta": {
+      "oper": {
+        "data": "2029-03-15",
+        "tpDoc": "55",
+        "CRT": "1",
+        "tpEnteGov": "2"
+      },
+      "objetos": [
+        {
+          "nObj": 1,
+          "estadoItem": "CALCULADO",
+          "tribCalc": {
+            "vRBSNitem": "1000.00",
+            "tpRBSN": 1,
+            "tpRBSNDescricao": "Receita bruta - interna",
+            "vBC": "1000.00",
+            "pIBSSN": "0.129",
+            "vIBSSN": "1.29",
+            "vIBSPendSusp": "0.00",
+            "pCBSSN": "1.0451",
+            "vCBSSN": "10.45",
+            "vCBSPendSusp": "0.00",
+            "IS": {
+              "valor": "0.00"
+            },
+            "totalItem": "11.74",
+            "memoriaCalculo": {
+              "cbs": "Receita bruta do Simples Nacional de R$ 1.000,00 (Receita bruta - interna). A base de cálculo utilizada é de R$ 1.000,00, com alíquota efetiva de 1,0451%. Valor devido de R$ 10,45 e pendente/suspenso de R$ 0,00.",
+              "ibs": "Receita bruta do Simples Nacional de R$ 1.000,00 (Receita bruta - interna). A base de cálculo utilizada é de R$ 1.000,00, com alíquota efetiva de 0,129%. Valor devido de R$ 1,29 e pendente/suspenso de R$ 0,00."
+            }
+          }
+        }
+      ],
+      "total": {
+        "vRBSNtot": "1000.00",
+        "vBC": "1000.00",
+        "vIBSSNtot": "1.29",
+        "vIBSSNtotPendSusp": "0.00",
+        "vCBSSNtot": "10.45",
+        "vCBSSNtotPendSusp": "0.00",
+        "totalIs": "0.00",
+        "totalTributos": "11.74"
+      }
+    }
+  },
+  {
+    "nome": "classico_exportacao_indireta",
+    "caminho": "/calculadora/observabilidade/simples-nacional",
+    "operacao": "calcularTributosSimplesNacional",
+    "requisicao": {
+      "id": "c",
+      "versao": "2",
+      "data": "2027-03-15",
+      "tpDoc": "55",
+      "CRT": "1",
+      "itens": [
+        {
+          "numero": 1,
+          "cAtivSN": "01",
+          "cClassTrib": "550001",
+          "baseCalculo": "1000.00",
+          "valorImpostoSeletivo": "10.00",
+          "pIBSSN": "0.0129",
+          "pCBSSN": "1.1612"
+        }
+      ]
+    },
+    "resposta": {
+      "oper": {
+        "data": "2027-03-15",
+        "tpDoc": "55",
+        "CRT": "1"
+      },
+      "objetos": [
+        {
+          "nObj": 1,
+          "estadoItem": "CALCULADO",
+          "tribCalc": {
+            "vRBSNitem": "1000.00",
+            "tpRBSN": 4,
+            "tpRBSNDescricao": "Receita bruta - exportação indireta",
+            "vBC": "1000.00",
+            "pIBSSN": "0.0129",
+            "vIBSSN": "0.00",
+            "vIBSPendSusp": "0.13",
+            "pCBSSN": "1.1612",
+            "vCBSSN": "0.00",
+            "vCBSPendSusp": "11.61",
+            "IS": {
+              "valor": "10.00"
+            },
+            "totalItem": "10.00",
+            "memoriaCalculo": {
+              "cbs": "Receita bruta do Simples Nacional de R$ 1.000,00 (Receita bruta - exportação indireta). A base de cálculo utilizada é de R$ 1.000,00, com alíquota efetiva de 1,1612%. Valor devido de R$ 0,00 e pendente/suspenso de R$ 11,61.",
+              "ibs": "Receita bruta do Simples Nacional de R$ 1.000,00 (Receita bruta - exportação indireta). A base de cálculo utilizada é de R$ 1.000,00, com alíquota efetiva de 0,0129%. Valor devido de R$ 0,00 e pendente/suspenso de R$ 0,13."
+            }
+          }
+        }
+      ],
+      "total": {
+        "vRBSNtot": "1000.00",
+        "vBC": "1000.00",
+        "vIBSSNtot": "0.00",
+        "vIBSSNtotPendSusp": "0.13",
+        "vCBSSNtot": "0.00",
+        "vCBSSNtotPendSusp": "11.61",
+        "totalIs": "10.00",
+        "totalTributos": "10.00"
+      }
+    }
+  },
+  {
+    "nome": "classico_nao_tributavel",
+    "caminho": "/calculadora/observabilidade/simples-nacional",
+    "operacao": "calcularTributosSimplesNacional",
+    "requisicao": {
+      "id": "c",
+      "versao": "2",
+      "data": "2027-03-15",
+      "tpDoc": "55",
+      "CRT": "1",
+      "itens": [
+        {
+          "numero": 1,
+          "cAtivSN": "90",
+          "cClassTrib": "410001",
+          "baseCalculo": "500.00",
+          "valorImpostoSeletivo": "7.50",
+          "pIBSSN": "0.5",
+          "pCBSSN": "1.0"
+        }
+      ]
+    },
+    "resposta": {
+      "oper": {
+        "data": "2027-03-15",
+        "tpDoc": "55",
+        "CRT": "1"
+      },
+      "objetos": [
+        {
+          "nObj": 1,
+          "estadoItem": "CALCULADO",
+          "tribCalc": {
+            "vRBSNitem": "0.00",
+            "tpRBSN": 0,
+            "tpRBSNDescricao": "Não é receita bruta",
+            "vBC": "0.00",
+            "pIBSSN": "0.50",
+            "vIBSSN": "0.00",
+            "vIBSPendSusp": "0.00",
+            "pCBSSN": "1.00",
+            "vCBSSN": "0.00",
+            "vCBSPendSusp": "0.00",
+            "IS": {
+              "valor": "7.50"
+            },
+            "totalItem": "7.50",
+            "memoriaCalculo": {
+              "cbs": "Receita bruta do Simples Nacional de R$ 0,00 (Não é receita bruta). A base de cálculo utilizada é de R$ 0,00, com alíquota efetiva de 1,00%. Valor devido de R$ 0,00 e pendente/suspenso de R$ 0,00.",
+              "ibs": "Receita bruta do Simples Nacional de R$ 0,00 (Não é receita bruta). A base de cálculo utilizada é de R$ 0,00, com alíquota efetiva de 0,50%. Valor devido de R$ 0,00 e pendente/suspenso de R$ 0,00."
+            }
+          }
+        }
+      ],
+      "total": {
+        "vRBSNtot": "0.00",
+        "vBC": "0.00",
+        "vIBSSNtot": "0.00",
+        "vIBSSNtotPendSusp": "0.00",
+        "vCBSSNtot": "0.00",
+        "vCBSSNtotPendSusp": "0.00",
+        "totalIs": "7.50",
+        "totalTributos": "7.50"
+      }
+    }
+  },
+  {
+    "nome": "classico_atividade_inadmissivel",
+    "caminho": "/calculadora/observabilidade/simples-nacional",
+    "operacao": "calcularTributosSimplesNacional",
+    "requisicao": {
+      "id": "c",
+      "versao": "2",
+      "data": "2027-03-15",
+      "tpDoc": "55",
+      "CRT": "1",
+      "itens": [
+        {
+          "numero": 1,
+          "cAtivSN": "07",
+          "cClassTrib": "000001",
+          "baseCalculo": "1000.00",
+          "valorImpostoSeletivo": "0.00",
+          "pIBSSN": "0.0129",
+          "pCBSSN": "1.1612"
+        }
+      ]
+    },
+    "resposta": {
+      "oper": {
+        "data": "2027-03-15",
+        "tpDoc": "55",
+        "CRT": "1"
+      },
+      "objetos": [
+        {
+          "nObj": 1,
+          "estadoItem": "NAO_CALCULADO",
+          "motivoEstado": {
+            "codigo": "CATIVSN_INADMISSIVEL_NO_DOCUMENTO",
+            "descricao": "A atividade '07' não é admitida no tipo de documento NF-e (tpDoc 55); o IBS e a CBS do item não são calculados."
+          },
+          "tribCalc": {
+            "vRBSNitem": "1000.00",
+            "tpRBSN": 1,
+            "tpRBSNDescricao": "Receita bruta - interna"
+          }
+        }
+      ],
+      "total": {
+        "vRBSNtot": "1000.00"
+      }
+    }
+  },
+  {
+    "nome": "classico_multiplos_itens",
+    "caminho": "/calculadora/observabilidade/simples-nacional",
+    "operacao": "calcularTributosSimplesNacional",
+    "requisicao": {
+      "id": "c",
+      "versao": "2",
+      "data": "2027-03-15",
+      "tpDoc": "55",
+      "CRT": "1",
+      "itens": [
+        {
+          "numero": 2,
+          "cAtivSN": "01",
+          "cClassTrib": "000001",
+          "baseCalculo": "200.50",
+          "valorImpostoSeletivo": "0.00",
+          "pIBSSN": "1.234567",
+          "pCBSSN": "2.98765"
+        },
+        {
+          "numero": 1,
+          "cAtivSN": "02",
+          "cClassTrib": "000001",
+          "baseCalculo": "100.25",
+          "valorImpostoSeletivo": "0.00",
+          "pIBSSN": "0",
+          "pCBSSN": "0"
+        }
+      ]
+    },
+    "resposta": {
+      "oper": {
+        "data": "2027-03-15",
+        "tpDoc": "55",
+        "CRT": "1"
+      },
+      "objetos": [
+        {
+          "nObj": 1,
+          "estadoItem": "CALCULADO",
+          "tribCalc": {
+            "vRBSNitem": "100.25",
+            "tpRBSN": 1,
+            "tpRBSNDescricao": "Receita bruta - interna",
+            "vBC": "100.25",
+            "pIBSSN": "0.00",
+            "vIBSSN": "0.00",
+            "vIBSPendSusp": "0.00",
+            "pCBSSN": "0.00",
+            "vCBSSN": "0.00",
+            "vCBSPendSusp": "0.00",
+            "IS": {
+              "valor": "0.00"
+            },
+            "totalItem": "0.00",
+            "memoriaCalculo": {
+              "cbs": "Receita bruta do Simples Nacional de R$ 100,25 (Receita bruta - interna). A base de cálculo utilizada é de R$ 100,25, com alíquota efetiva de 0,00%. Valor devido de R$ 0,00 e pendente/suspenso de R$ 0,00.",
+              "ibs": "Receita bruta do Simples Nacional de R$ 100,25 (Receita bruta - interna). A base de cálculo utilizada é de R$ 100,25, com alíquota efetiva de 0,00%. Valor devido de R$ 0,00 e pendente/suspenso de R$ 0,00."
+            }
+          }
+        },
+        {
+          "nObj": 2,
+          "estadoItem": "CALCULADO",
+          "tribCalc": {
+            "vRBSNitem": "200.50",
+            "tpRBSN": 1,
+            "tpRBSNDescricao": "Receita bruta - interna",
+            "vBC": "200.50",
+            "pIBSSN": "1.2346",
+            "vIBSSN": "2.48",
+            "vIBSPendSusp": "0.00",
+            "pCBSSN": "2.9876",
+            "vCBSSN": "5.99",
+            "vCBSPendSusp": "0.00",
+            "IS": {
+              "valor": "0.00"
+            },
+            "totalItem": "8.47",
+            "memoriaCalculo": {
+              "cbs": "Receita bruta do Simples Nacional de R$ 200,50 (Receita bruta - interna). A base de cálculo utilizada é de R$ 200,50, com alíquota efetiva de 2,9876%. Valor devido de R$ 5,99 e pendente/suspenso de R$ 0,00.",
+              "ibs": "Receita bruta do Simples Nacional de R$ 200,50 (Receita bruta - interna). A base de cálculo utilizada é de R$ 200,50, com alíquota efetiva de 1,2346%. Valor devido de R$ 2,48 e pendente/suspenso de R$ 0,00."
+            }
+          }
+        }
+      ],
+      "total": {
+        "vRBSNtot": "300.75",
+        "vBC": "300.75",
+        "vIBSSNtot": "2.48",
+        "vIBSSNtotPendSusp": "0.00",
+        "vCBSSNtot": "5.99",
+        "vCBSSNtotPendSusp": "0.00",
+        "totalIs": "0.00",
+        "totalTributos": "8.47"
+      }
+    }
+  },
+  {
+    "nome": "nao_assistido_basico",
+    "caminho": "/calculadora/observabilidade/simples-nacional/nao-assistido",
+    "operacao": "calcularTributosSimplesNacionalNaoAssistido",
+    "requisicao": {
+      "id": "n",
+      "versao": "3",
+      "data": "2027-03-15",
+      "tpDoc": "55",
+      "CRT": "1",
+      "aliquotasEfetivas": {
+        "fatorR": false,
+        "impedimentoSublimite": false,
+        "anexoI": {
+          "pCBSSN": "1.1612",
+          "pIBSSN": "0.0129"
+        }
+      },
+      "itens": [
+        {
+          "numero": 1,
+          "cAtivSN": "01",
+          "cClassTrib": "000001",
+          "baseCalculo": "1000.00",
+          "valorImpostoSeletivo": "0.00"
+        }
+      ]
+    },
+    "resposta": {
+      "oper": {
+        "data": "2027-03-15",
+        "tpDoc": "55",
+        "CRT": "1",
+        "regimeApuracao": "SN_PLENO"
+      },
+      "resolucaoAliquotas": {
+        "fatorR": false,
+        "indSublimite": false,
+        "itens": [
+          {
+            "numero": 1,
+            "cAtivSN": "01",
+            "anexoAplicado": "I",
+            "tipoAliquota": "PAR_UNICO",
+            "regraAliquota": "ANEXO_SEM_ISS",
+            "pIBSSN": "0.0129",
+            "pCBSSN": "1.1612",
+            "motivo": "RESOLVIDA",
+            "avisos": []
+          }
+        ],
+        "avisos": []
+      },
+      "objetos": [
+        {
+          "nObj": 1,
+          "estadoItem": "CALCULADO",
+          "tribCalc": {
+            "vRBSNitem": "1000.00",
+            "tpRBSN": 1,
+            "tpRBSNDescricao": "Receita bruta - interna",
+            "vBC": "1000.00",
+            "pIBSSN": "0.0129",
+            "vIBSSN": "0.13",
+            "vIBSPendSusp": "0.00",
+            "pCBSSN": "1.1612",
+            "vCBSSN": "11.61",
+            "vCBSPendSusp": "0.00",
+            "IS": {
+              "valor": "0.00"
+            },
+            "totalItem": "11.74",
+            "memoriaCalculo": {
+              "cbs": "Receita bruta do Simples Nacional de R$ 1.000,00 (Receita bruta - interna). A base de cálculo utilizada é de R$ 1.000,00, com alíquota efetiva de 1,1612%. Valor devido de R$ 11,61 e pendente/suspenso de R$ 0,00.",
+              "ibs": "Receita bruta do Simples Nacional de R$ 1.000,00 (Receita bruta - interna). A base de cálculo utilizada é de R$ 1.000,00, com alíquota efetiva de 0,0129%. Valor devido de R$ 0,13 e pendente/suspenso de R$ 0,00."
+            }
+          }
+        }
+      ],
+      "total": {
+        "vRBSNtot": "1000.00",
+        "vBC": "1000.00",
+        "vIBSSNtot": "0.13",
+        "vIBSSNtotPendSusp": "0.00",
+        "vCBSSNtot": "11.61",
+        "vCBSSNtotPendSusp": "0.00",
+        "totalIs": "0.00",
+        "totalTributos": "11.74"
+      }
+    }
+  },
+  {
+    "nome": "nao_assistido_nfse_iss",
+    "caminho": "/calculadora/observabilidade/simples-nacional/nao-assistido",
+    "operacao": "calcularTributosSimplesNacionalNaoAssistido",
+    "requisicao": {
+      "id": "n",
+      "versao": "3",
+      "data": "2027-03-15",
+      "tpDoc": "91",
+      "opSimpNac": "3",
+      "regApIBSCBSSN": "1",
+      "regApTribSN": "1",
+      "aliquotasEfetivas": {
+        "fatorR": true,
+        "impedimentoSublimite": false,
+        "anexoIII": {
+          "pCBSSN": "2.3874",
+          "pIBSSN": "0.0263",
+          "semRedistribuicaoISS": {
+            "pCBSSN": "1.5000",
+            "pIBSSN": "0.0200"
+          }
+        }
+      },
+      "itens": [
+        {
+          "numero": 1,
+          "cAtivSN": "07",
+          "cClassTrib": "000001",
+          "baseCalculo": "1000.00",
+          "tribISSQN": "1",
+          "tpRetISSQN": "1"
+        }
+      ]
+    },
+    "resposta": {
+      "oper": {
+        "data": "2027-03-15",
+        "tpDoc": "91",
+        "opSimpNac": "3",
+        "regApIBSCBSSN": "1",
+        "regApTribSN": "1",
+        "regimeApuracao": "SN_PLENO"
+      },
+      "resolucaoAliquotas": {
+        "fatorR": true,
+        "indSublimite": false,
+        "itens": [
+          {
+            "numero": 1,
+            "cAtivSN": "07",
+            "anexoAplicado": "III",
+            "tipoAliquota": "COM_REDISTRIBUICAO",
+            "regraAliquota": "PADRAO",
+            "pIBSSN": "0.0263",
+            "pCBSSN": "2.3874",
+            "motivo": "RESOLVIDA",
+            "avisos": []
+          }
+        ],
+        "avisos": []
+      },
+      "objetos": [
+        {
+          "nObj": 1,
+          "estadoItem": "CALCULADO",
+          "tribCalc": {
+            "vRBSNitem": "1000.00",
+            "tpRBSN": 1,
+            "tpRBSNDescricao": "Receita bruta - interna",
+            "vBC": "1000.00",
+            "pIBSSN": "0.03",
+            "vIBSSN": "0.30",
+            "vIBSPendSusp": "0.00",
+            "pCBSSN": "2.39",
+            "vCBSSN": "23.90",
+            "vCBSPendSusp": "0.00",
+            "totalItem": "24.20",
+            "memoriaCalculo": {
+              "cbs": "Receita bruta do Simples Nacional de R$ 1.000,00 (Receita bruta - interna). A base de cálculo utilizada é de R$ 1.000,00, com alíquota efetiva de 2,39%. Valor devido de R$ 23,90 e pendente/suspenso de R$ 0,00.",
+              "ibs": "Receita bruta do Simples Nacional de R$ 1.000,00 (Receita bruta - interna). A base de cálculo utilizada é de R$ 1.000,00, com alíquota efetiva de 0,03%. Valor devido de R$ 0,30 e pendente/suspenso de R$ 0,00."
+            }
+          }
+        }
+      ],
+      "total": {
+        "vRBSNtot": "1000.00",
+        "vBC": "1000.00",
+        "vIBSSNtot": "0.30",
+        "vIBSSNtotPendSusp": "0.00",
+        "vCBSSNtot": "23.90",
+        "vCBSSNtotPendSusp": "0.00",
+        "totalTributos": "24.20"
+      }
+    }
+  },
+  {
+    "nome": "nao_assistido_nfse_isencao",
+    "caminho": "/calculadora/observabilidade/simples-nacional/nao-assistido",
+    "operacao": "calcularTributosSimplesNacionalNaoAssistido",
+    "requisicao": {
+      "id": "n",
+      "versao": "3",
+      "data": "2027-03-15",
+      "tpDoc": "91",
+      "opSimpNac": "3",
+      "regApIBSCBSSN": "1",
+      "regApTribSN": "1",
+      "aliquotasEfetivas": {
+        "fatorR": true,
+        "impedimentoSublimite": false,
+        "anexoIII": {
+          "pCBSSN": "2.3874",
+          "pIBSSN": "0.0263",
+          "semRedistribuicaoISS": {
+            "pCBSSN": "1.5000",
+            "pIBSSN": "0.0200"
+          }
+        }
+      },
+      "itens": [
+        {
+          "numero": 1,
+          "cAtivSN": "12",
+          "cClassTrib": "000001",
+          "baseCalculo": "1000.00",
+          "tribISSQN": "1",
+          "tpRetISSQN": "1",
+          "tpBM": "1"
+        }
+      ]
+    },
+    "resposta": {
+      "oper": {
+        "data": "2027-03-15",
+        "tpDoc": "91",
+        "opSimpNac": "3",
+        "regApIBSCBSSN": "1",
+        "regApTribSN": "1",
+        "regimeApuracao": "SN_PLENO"
+      },
+      "resolucaoAliquotas": {
+        "fatorR": true,
+        "indSublimite": false,
+        "itens": [
+          {
+            "numero": 1,
+            "cAtivSN": "12",
+            "anexoAplicado": "III",
+            "tipoAliquota": "SEM_REDISTRIBUICAO",
+            "regraAliquota": "ISENCAO_MUNICIPAL",
+            "pIBSSN": "0.0200",
+            "pCBSSN": "1.5000",
+            "motivo": "RESOLVIDA",
+            "avisos": []
+          }
+        ],
+        "avisos": []
+      },
+      "objetos": [
+        {
+          "nObj": 1,
+          "estadoItem": "CALCULADO",
+          "tribCalc": {
+            "vRBSNitem": "1000.00",
+            "tpRBSN": 1,
+            "tpRBSNDescricao": "Receita bruta - interna",
+            "vBC": "1000.00",
+            "pIBSSN": "0.02",
+            "vIBSSN": "0.20",
+            "vIBSPendSusp": "0.00",
+            "pCBSSN": "1.50",
+            "vCBSSN": "15.00",
+            "vCBSPendSusp": "0.00",
+            "totalItem": "15.20",
+            "memoriaCalculo": {
+              "cbs": "Receita bruta do Simples Nacional de R$ 1.000,00 (Receita bruta - interna). A base de cálculo utilizada é de R$ 1.000,00, com alíquota efetiva de 1,50%. Valor devido de R$ 15,00 e pendente/suspenso de R$ 0,00.",
+              "ibs": "Receita bruta do Simples Nacional de R$ 1.000,00 (Receita bruta - interna). A base de cálculo utilizada é de R$ 1.000,00, com alíquota efetiva de 0,02%. Valor devido de R$ 0,20 e pendente/suspenso de R$ 0,00."
+            }
+          }
+        }
+      ],
+      "total": {
+        "vRBSNtot": "1000.00",
+        "vBC": "1000.00",
+        "vIBSSNtot": "0.20",
+        "vIBSSNtotPendSusp": "0.00",
+        "vCBSSNtot": "15.00",
+        "vCBSSNtotPendSusp": "0.00",
+        "totalTributos": "15.20"
+      }
+    }
+  },
+  {
+    "nome": "nao_assistido_nfse_iss_retido",
+    "caminho": "/calculadora/observabilidade/simples-nacional/nao-assistido",
+    "operacao": "calcularTributosSimplesNacionalNaoAssistido",
+    "requisicao": {
+      "id": "n",
+      "versao": "3",
+      "data": "2027-03-15",
+      "tpDoc": "91",
+      "opSimpNac": "3",
+      "regApIBSCBSSN": "1",
+      "regApTribSN": "1",
+      "aliquotasEfetivas": {
+        "fatorR": true,
+        "impedimentoSublimite": false,
+        "anexoIII": {
+          "pCBSSN": "2.3874",
+          "pIBSSN": "0.0263",
+          "semRedistribuicaoISS": {
+            "pCBSSN": "1.5000",
+            "pIBSSN": "0.0200"
+          }
+        }
+      },
+      "itens": [
+        {
+          "numero": 1,
+          "cAtivSN": "07",
+          "cClassTrib": "000001",
+          "baseCalculo": "1000.00",
+          "tribISSQN": "1",
+          "tpRetISSQN": "2"
+        }
+      ]
+    },
+    "resposta": {
+      "oper": {
+        "data": "2027-03-15",
+        "tpDoc": "91",
+        "opSimpNac": "3",
+        "regApIBSCBSSN": "1",
+        "regApTribSN": "1",
+        "regimeApuracao": "SN_PLENO"
+      },
+      "resolucaoAliquotas": {
+        "fatorR": true,
+        "indSublimite": false,
+        "itens": [
+          {
+            "numero": 1,
+            "cAtivSN": "07",
+            "anexoAplicado": "III",
+            "tipoAliquota": "SEM_REDISTRIBUICAO",
+            "regraAliquota": "ISS_RETIDO",
+            "pIBSSN": "0.0200",
+            "pCBSSN": "1.5000",
+            "motivo": "RESOLVIDA",
+            "avisos": []
+          }
+        ],
+        "avisos": []
+      },
+      "objetos": [
+        {
+          "nObj": 1,
+          "estadoItem": "CALCULADO",
+          "tribCalc": {
+            "vRBSNitem": "1000.00",
+            "tpRBSN": 1,
+            "tpRBSNDescricao": "Receita bruta - interna",
+            "vBC": "1000.00",
+            "pIBSSN": "0.02",
+            "vIBSSN": "0.20",
+            "vIBSPendSusp": "0.00",
+            "pCBSSN": "1.50",
+            "vCBSSN": "15.00",
+            "vCBSPendSusp": "0.00",
+            "totalItem": "15.20",
+            "memoriaCalculo": {
+              "cbs": "Receita bruta do Simples Nacional de R$ 1.000,00 (Receita bruta - interna). A base de cálculo utilizada é de R$ 1.000,00, com alíquota efetiva de 1,50%. Valor devido de R$ 15,00 e pendente/suspenso de R$ 0,00.",
+              "ibs": "Receita bruta do Simples Nacional de R$ 1.000,00 (Receita bruta - interna). A base de cálculo utilizada é de R$ 1.000,00, com alíquota efetiva de 0,02%. Valor devido de R$ 0,20 e pendente/suspenso de R$ 0,00."
+            }
+          }
+        }
+      ],
+      "total": {
+        "vRBSNtot": "1000.00",
+        "vBC": "1000.00",
+        "vIBSSNtot": "0.20",
+        "vIBSSNtotPendSusp": "0.00",
+        "vCBSSNtot": "15.00",
+        "vCBSSNtotPendSusp": "0.00",
+        "totalTributos": "15.20"
+      }
+    }
+  },
+  {
+    "nome": "nao_assistido_nfse_fator_r",
+    "caminho": "/calculadora/observabilidade/simples-nacional/nao-assistido",
+    "operacao": "calcularTributosSimplesNacionalNaoAssistido",
+    "requisicao": {
+      "id": "n",
+      "versao": "3",
+      "data": "2027-03-15",
+      "tpDoc": "91",
+      "opSimpNac": "3",
+      "regApIBSCBSSN": "1",
+      "regApTribSN": "1",
+      "aliquotasEfetivas": {
+        "fatorR": true,
+        "impedimentoSublimite": false,
+        "anexoIII": {
+          "pCBSSN": "2.3874",
+          "pIBSSN": "0.0263",
+          "semRedistribuicaoISS": {
+            "pCBSSN": "1.5000",
+            "pIBSSN": "0.0200"
+          }
+        },
+        "anexoV": {
+          "pCBSSN": "3.0000",
+          "pIBSSN": "0.0300"
+        }
+      },
+      "itens": [
+        {
+          "numero": 1,
+          "cAtivSN": "09",
+          "cClassTrib": "000001",
+          "baseCalculo": "1000.00",
+          "tribISSQN": "1",
+          "tpRetISSQN": "1"
+        }
+      ]
+    },
+    "resposta": {
+      "oper": {
+        "data": "2027-03-15",
+        "tpDoc": "91",
+        "opSimpNac": "3",
+        "regApIBSCBSSN": "1",
+        "regApTribSN": "1",
+        "regimeApuracao": "SN_PLENO"
+      },
+      "resolucaoAliquotas": {
+        "fatorR": true,
+        "indSublimite": false,
+        "itens": [
+          {
+            "numero": 1,
+            "cAtivSN": "09",
+            "anexoAplicado": "III",
+            "tipoAliquota": "COM_REDISTRIBUICAO",
+            "regraAliquota": "PADRAO",
+            "pIBSSN": "0.0263",
+            "pCBSSN": "2.3874",
+            "motivo": "RESOLVIDA",
+            "avisos": []
+          }
+        ],
+        "avisos": []
+      },
+      "objetos": [
+        {
+          "nObj": 1,
+          "estadoItem": "CALCULADO",
+          "tribCalc": {
+            "vRBSNitem": "1000.00",
+            "tpRBSN": 1,
+            "tpRBSNDescricao": "Receita bruta - interna",
+            "vBC": "1000.00",
+            "pIBSSN": "0.03",
+            "vIBSSN": "0.30",
+            "vIBSPendSusp": "0.00",
+            "pCBSSN": "2.39",
+            "vCBSSN": "23.90",
+            "vCBSPendSusp": "0.00",
+            "totalItem": "24.20",
+            "memoriaCalculo": {
+              "cbs": "Receita bruta do Simples Nacional de R$ 1.000,00 (Receita bruta - interna). A base de cálculo utilizada é de R$ 1.000,00, com alíquota efetiva de 2,39%. Valor devido de R$ 23,90 e pendente/suspenso de R$ 0,00.",
+              "ibs": "Receita bruta do Simples Nacional de R$ 1.000,00 (Receita bruta - interna). A base de cálculo utilizada é de R$ 1.000,00, com alíquota efetiva de 0,03%. Valor devido de R$ 0,30 e pendente/suspenso de R$ 0,00."
+            }
+          }
+        }
+      ],
+      "total": {
+        "vRBSNtot": "1000.00",
+        "vBC": "1000.00",
+        "vIBSSNtot": "0.30",
+        "vIBSSNtotPendSusp": "0.00",
+        "vCBSSNtot": "23.90",
+        "vCBSSNtotPendSusp": "0.00",
+        "totalTributos": "24.20"
+      }
+    }
+  },
+  {
+    "nome": "nao_assistido_somente_receita",
+    "caminho": "/calculadora/observabilidade/simples-nacional/nao-assistido",
+    "operacao": "calcularTributosSimplesNacionalNaoAssistido",
+    "requisicao": {
+      "id": "n",
+      "versao": "3",
+      "data": "2027-03-15",
+      "tpDoc": "55",
+      "CRT": "1",
+      "aliquotasEfetivas": null,
+      "itens": [
+        {
+          "numero": 1,
+          "cClassTrib": "000001",
+          "baseCalculo": "1000.00",
+          "valorImpostoSeletivo": "0.00"
+        }
+      ],
+      "tpRegimeIBSCBS": "1"
+    },
+    "resposta": {
+      "oper": {
+        "data": "2027-03-15",
+        "tpDoc": "55",
+        "CRT": "1",
+        "tpRegimeIBSCBS": "1",
+        "regimeApuracao": "SOMENTE_RECEITA"
+      },
+      "objetos": [
+        {
+          "nObj": 1,
+          "estadoItem": "NAO_CALCULADO",
+          "motivoEstado": {
+            "codigo": "REGIME_SOMENTE_RECEITA",
+            "descricao": "O optante apura o IBS e a CBS pelo regime regular, fora do Simples Nacional; o item leva ao Simples apenas a receita bruta."
+          },
+          "tribCalc": {
+            "vRBSNitem": "1000.00",
+            "tpRBSN": 1,
+            "tpRBSNDescricao": "Receita bruta - interna"
+          }
+        }
+      ],
+      "total": {
+        "vRBSNtot": "1000.00"
+      }
+    }
+  },
+  {
+    "nome": "nao_assistido_multiplos_itens",
+    "caminho": "/calculadora/observabilidade/simples-nacional/nao-assistido",
+    "operacao": "calcularTributosSimplesNacionalNaoAssistido",
+    "requisicao": {
+      "id": "n",
+      "versao": "3",
+      "data": "2027-03-15",
+      "tpDoc": "55",
+      "CRT": "1",
+      "aliquotasEfetivas": {
+        "fatorR": false,
+        "impedimentoSublimite": false,
+        "anexoI": {
+          "pCBSSN": "1.1612",
+          "pIBSSN": "0.0129"
+        }
+      },
+      "itens": [
+        {
+          "numero": 3,
+          "cAtivSN": "01",
+          "cClassTrib": "410008",
+          "baseCalculo": "123.45",
+          "valorImpostoSeletivo": "0.00"
+        },
+        {
+          "numero": 1,
+          "cAtivSN": "02",
+          "cClassTrib": "000001",
+          "baseCalculo": "200.00",
+          "valorImpostoSeletivo": "0.00"
+        }
+      ]
+    },
+    "resposta": {
+      "oper": {
+        "data": "2027-03-15",
+        "tpDoc": "55",
+        "CRT": "1",
+        "regimeApuracao": "SN_PLENO"
+      },
+      "resolucaoAliquotas": {
+        "fatorR": false,
+        "indSublimite": false,
+        "itens": [
+          {
+            "numero": 3,
+            "cAtivSN": "01",
+            "anexoAplicado": "I",
+            "tipoAliquota": "PAR_UNICO",
+            "regraAliquota": "ANEXO_SEM_ISS",
+            "pIBSSN": "0.0129",
+            "pCBSSN": "1.1612",
+            "motivo": "RESOLVIDA",
+            "avisos": []
+          },
+          {
+            "numero": 1,
+            "cAtivSN": "02",
+            "anexoAplicado": "I",
+            "tipoAliquota": "PAR_UNICO",
+            "regraAliquota": "ANEXO_SEM_ISS",
+            "pIBSSN": "0.0129",
+            "pCBSSN": "1.1612",
+            "motivo": "RESOLVIDA",
+            "avisos": []
+          }
+        ],
+        "avisos": []
+      },
+      "objetos": [
+        {
+          "nObj": 1,
+          "estadoItem": "CALCULADO",
+          "tribCalc": {
+            "vRBSNitem": "200.00",
+            "tpRBSN": 1,
+            "tpRBSNDescricao": "Receita bruta - interna",
+            "vBC": "200.00",
+            "pIBSSN": "0.0129",
+            "vIBSSN": "0.03",
+            "vIBSPendSusp": "0.00",
+            "pCBSSN": "1.1612",
+            "vCBSSN": "2.32",
+            "vCBSPendSusp": "0.00",
+            "IS": {
+              "valor": "0.00"
+            },
+            "totalItem": "2.35",
+            "memoriaCalculo": {
+              "cbs": "Receita bruta do Simples Nacional de R$ 200,00 (Receita bruta - interna). A base de cálculo utilizada é de R$ 200,00, com alíquota efetiva de 1,1612%. Valor devido de R$ 2,32 e pendente/suspenso de R$ 0,00.",
+              "ibs": "Receita bruta do Simples Nacional de R$ 200,00 (Receita bruta - interna). A base de cálculo utilizada é de R$ 200,00, com alíquota efetiva de 0,0129%. Valor devido de R$ 0,03 e pendente/suspenso de R$ 0,00."
+            }
+          }
+        },
+        {
+          "nObj": 3,
+          "estadoItem": "CALCULADO",
+          "tribCalc": {
+            "vRBSNitem": "123.45",
+            "tpRBSN": 2,
+            "tpRBSNDescricao": "Receita bruta - interna sem cálculo de IBS e CBS",
+            "vBC": "0.00",
+            "pIBSSN": "0.0129",
+            "vIBSSN": "0.00",
+            "vIBSPendSusp": "0.00",
+            "pCBSSN": "1.1612",
+            "vCBSSN": "0.00",
+            "vCBSPendSusp": "0.00",
+            "IS": {
+              "valor": "0.00"
+            },
+            "totalItem": "0.00",
+            "memoriaCalculo": {
+              "cbs": "Receita bruta do Simples Nacional de R$ 123,45 (Receita bruta - interna sem cálculo de IBS e CBS). A base de cálculo utilizada é de R$ 0,00, com alíquota efetiva de 1,1612%. Valor devido de R$ 0,00 e pendente/suspenso de R$ 0,00.",
+              "ibs": "Receita bruta do Simples Nacional de R$ 123,45 (Receita bruta - interna sem cálculo de IBS e CBS). A base de cálculo utilizada é de R$ 0,00, com alíquota efetiva de 0,0129%. Valor devido de R$ 0,00 e pendente/suspenso de R$ 0,00."
+            }
+          }
+        }
+      ],
+      "total": {
+        "vRBSNtot": "323.45",
+        "vBC": "200.00",
+        "vIBSSNtot": "0.03",
+        "vIBSSNtotPendSusp": "0.00",
+        "vCBSSNtot": "2.32",
+        "vCBSSNtotPendSusp": "0.00",
+        "totalIs": "0.00",
+        "totalTributos": "2.35"
+      }
+    }
+  },
+  {
+    "nome": "nao_assistido_cclass_desconhecido",
+    "caminho": "/calculadora/observabilidade/simples-nacional/nao-assistido",
+    "operacao": "calcularTributosSimplesNacionalNaoAssistido",
+    "requisicao": {
+      "id": "n",
+      "versao": "3",
+      "data": "2027-03-15",
+      "tpDoc": "55",
+      "CRT": "1",
+      "aliquotasEfetivas": {
+        "anexoI": {
+          "pCBSSN": "1.1612",
+          "pIBSSN": "0.0129"
+        }
+      },
+      "itens": [
+        {
+          "numero": 1,
+          "cAtivSN": "01",
+          "cClassTrib": "999999",
+          "baseCalculo": "1000.00",
+          "valorImpostoSeletivo": "0.00"
+        }
+      ]
+    },
+    "resposta": {
+      "oper": {
+        "data": "2027-03-15",
+        "tpDoc": "55",
+        "CRT": "1",
+        "regimeApuracao": "SN_PLENO"
+      },
+      "resolucaoAliquotas": {
+        "fatorR": null,
+        "indSublimite": false,
+        "itens": [
+          {
+            "numero": 1,
+            "cAtivSN": "01",
+            "anexoAplicado": "I",
+            "tipoAliquota": "PAR_UNICO",
+            "regraAliquota": "ANEXO_SEM_ISS",
+            "pIBSSN": "0.0129",
+            "pCBSSN": "1.1612",
+            "motivo": "RESOLVIDA",
+            "avisos": []
+          }
+        ],
+        "avisos": []
+      },
+      "objetos": [
+        {
+          "nObj": 1,
+          "estadoItem": "INCONSISTENCIA_ENTRADA",
+          "erros": [
+            {
+              "type": "http://localhost/calculadora/observabilidade/simples-nacional/erros?codigo=VSN-021",
+              "title": "cClassTrib desconhecido ou fora de vigência",
+              "code": "VSN-021",
+              "pointer": "#/itens/0/cClassTrib",
+              "detail": "O cClassTrib '999999' não existe ou não está vigente na data '2027-03-15': o tpRBSN não pôde ser determinado."
+            }
+          ]
+        }
+      ]
+    }
+  }
+]
