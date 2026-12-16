@@ -307,7 +307,7 @@ func objetoComErrosValidacao(s *Servico, index, numero int, vs []violacaoValidac
 			Type:    fmt.Sprintf("%s/api/calculadora/observabilidade/erros?codigo=%s", base, v.codigo),
 			Title:   v.titulo,
 			Code:    v.codigo,
-			Pointer: "#/itens/" + strconv.Itoa(index) + "/" + v.campo,
+			Pointer: "#/itens/" + strconv.Itoa(index) + "/" + strings.ReplaceAll(v.campo, ".", "/"),
 			Detail:  v.detalhe,
 		})
 	}

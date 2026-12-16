@@ -451,3 +451,39 @@ func TestObservabilidadeErrosGlobaisComPrefixoAPI(t *testing.T) {
 		}
 	}
 }
+
+func TestObservabilidadeValidacaoItemUsaJSONPointer(t *testing.T) {
+	corpo := `{
+		"id":"obs-pointer","versao":"1","dataHoraEmissao":"2027-01-01T09:50:05-03:00",
+		"municipio":4314902,"uf":"RS",
+		"itens":[{"numero":1,"cst":"000","cClassTrib":"000001","baseCalculo":200,
+			"impostoSeletivo":{"cst":"3","cClassTrib":"000001","baseCalculo":200}}]
+	}`
+	res, err := servicoRegularTeste.Calcular(context.Background(), regime.Requisicao{
+		Operacao:     "calcularObservabilidadeRegimeGeral",
+		Corpo:        []byte(corpo),
+		TipoConteudo: "application/json",
+	})
+	if err != nil {
+		t.Fatalf("observabilidade falhou: %v", err)
+	}
+	var saida ObservabilidadeROCSaida
+	if err := json.Unmarshal(res.Corpo, &saida); err != nil {
+		t.Fatalf("json inválido: %v", err)
+	}
+	if len(saida.Objetos) != 1 || len(saida.Objetos[0].Erros) == 0 {
+		t.Fatalf("esperava erros de validação: %+v", saida.Objetos)
+	}
+	encontrou := false
+	for _, e := range saida.Objetos[0].Erros {
+		if e.Code == "VAL-004" && e.Pointer == "#/itens/0/impostoSeletivo/cst" {
+			encontrou = true
+		}
+		if strings.Contains(e.Pointer, ".cst") || strings.Contains(e.Pointer, "impostoSeletivo.cst") {
+			t.Fatalf("pointer deveria usar barras: %s", e.Pointer)
+		}
+	}
+	if !encontrou {
+		t.Fatalf("esperava pointer #/itens/0/impostoSeletivo/cst, obtido %+v", saida.Objetos[0].Erros)
+	}
+}
