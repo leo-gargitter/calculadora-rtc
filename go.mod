@@ -3,6 +3,7 @@ module github.com/leo-gargitter/calculadora-rtc
 go 1.26.0
 
 require (
+	github.com/shopspring/decimal v1.4.0
 	github.com/labstack/echo/v4 v4.16.6
 	github.com/prometheus/client_golang v1.25.0
 	go.opentelemetry.io/otel v1.48.0
