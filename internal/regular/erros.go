@@ -53,6 +53,60 @@ var titulosErro = map[string]string{
 	"CAL-007": "Classificação tributária em desenvolvimento",
 }
 
+var camposPadrao = map[string]string{
+	"REG-001": "",
+	"REG-002": "ncm",
+	"REG-003": "nbs",
+	"REG-004": "cst",
+	"REG-005": "cClassTrib",
+	"REG-006": "cClassTrib",
+	"REG-007": "ncm",
+	"REG-008": "cClassTrib",
+	"REG-009": "tributacaoRegular",
+	"REG-010": "tributacaoRegular/cClassTrib",
+	"REG-011": "ncm",
+	"REG-012": "nbs",
+	"REG-013": "impostoSeletivo",
+	"REG-014": "impostoSeletivo",
+	"REG-015": "ncm",
+	"REG-016": "nbs",
+	"REG-018": "",
+	"REG-019": "",
+	"REG-020": "",
+	"REG-021": "",
+	"REG-022": "tributacaoRegular",
+	"REG-023": "",
+	"REG-024": "",
+	"REG-025": "baseCalculo",
+	"REG-026": "baseCalculo",
+	"REG-027": "baseCalculo",
+	"REG-028": "tpDoc",
+	"REG-029": "cClassTrib",
+	"REG-030": "",
+	"REG-031": "",
+	"REG-032": "impostoSeletivo",
+	"REG-033": "",
+	"REG-034": "baseCalculo",
+	"REG-035": "aliquotasNominais/impostoSeletivo",
+	"REG-036": "aliquotasNominais",
+	"REG-037": "aliquotasNominais",
+	"REG-038": "tpDoc",
+	"REG-090": "",
+	"REG-099": "",
+	"CAL-007": "cClassTrib",
+}
+
+func statusPorCodigo(codigo string) int {
+	switch codigo {
+	case "REG-090":
+		return http.StatusNotImplemented
+	case "REG-099", "CAL-999":
+		return http.StatusInternalServerError
+	default:
+		return http.StatusUnprocessableEntity
+	}
+}
+
 // Erro representa uma falha de negócio do regime regular com código estável.
 type Erro struct {
 	Codigo     string
