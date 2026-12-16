@@ -669,7 +669,7 @@ func (o opcaoSimples) isOptante() bool            { return o == opOptante || o =
 func (o opcaoSimples) isMEI() bool                { return o == opMEI }
 func (o opcaoSimples) isPendente() bool           { return o == opPendente }
 func (o opcaoSimples) exigeRegimeApuracao() bool  { return o.isOptante() }
-func (o opcaoSimples) proibeRegimeApuracao() bool { return o == opNaoOptante || o == opMEI }
+func (o opcaoSimples) proibeRegimeApuracao() bool { return o == opNaoOptante }
 func (o opcaoSimples) vedaLocacao() bool          { return o == opMEI || o == opOptante }
 func (o opcaoSimples) baseSNInaplicavel() bool    { return o == opNaoOptante || o == opMEI }
 
