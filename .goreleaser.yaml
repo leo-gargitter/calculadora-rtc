@@ -24,7 +24,7 @@ builds:
       - -X github.com/leo-gargitter/calculadora-rtc/internal/plataforma/versao.Version={{.Version}}
       - -X github.com/leo-gargitter/calculadora-rtc/internal/plataforma/versao.Commit={{.ShortCommit}}
       - -X github.com/leo-gargitter/calculadora-rtc/internal/plataforma/versao.DataBuild={{.Date}}
-      - -X github.com/leo-gargitter/calculadora-rtc/internal/plataforma/versao.CatalogoVersao=nao-embutido
+      - -X github.com/leo-gargitter/calculadora-rtc/internal/plataforma/versao.CatalogoVersao=V0074
 
   - id: rtc-simples
     main: ./cmd/rtc-simples
@@ -43,7 +43,7 @@ builds:
       - -X github.com/leo-gargitter/calculadora-rtc/internal/plataforma/versao.Version={{.Version}}
       - -X github.com/leo-gargitter/calculadora-rtc/internal/plataforma/versao.Commit={{.ShortCommit}}
       - -X github.com/leo-gargitter/calculadora-rtc/internal/plataforma/versao.DataBuild={{.Date}}
-      - -X github.com/leo-gargitter/calculadora-rtc/internal/plataforma/versao.CatalogoVersao=nao-embutido
+      - -X github.com/leo-gargitter/calculadora-rtc/internal/plataforma/versao.CatalogoVersao=V0074
 
   - id: rtc
     main: ./cmd/rtc
@@ -62,7 +62,7 @@ builds:
       - -X github.com/leo-gargitter/calculadora-rtc/internal/plataforma/versao.Version={{.Version}}
       - -X github.com/leo-gargitter/calculadora-rtc/internal/plataforma/versao.Commit={{.ShortCommit}}
       - -X github.com/leo-gargitter/calculadora-rtc/internal/plataforma/versao.DataBuild={{.Date}}
-      - -X github.com/leo-gargitter/calculadora-rtc/internal/plataforma/versao.CatalogoVersao=nao-embutido
+      - -X github.com/leo-gargitter/calculadora-rtc/internal/plataforma/versao.CatalogoVersao=V0074
 
 archives:
   - id: rtc-regular

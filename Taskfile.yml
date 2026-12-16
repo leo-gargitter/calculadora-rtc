@@ -7,7 +7,7 @@ vars:
     sh: git rev-parse --short HEAD 2>/dev/null || echo unknown
   DATA_BUILD:
     sh: date -u +%Y-%m-%dT%H:%M:%SZ
-  CATALOGO_VERSAO: '{{.CATALOGO_VERSAO | default "nao-embutido"}}'
+  CATALOGO_VERSAO: '{{.CATALOGO_VERSAO | default "V0074"}}'
   LDFLAGS: >-
     -s -w
     -X {{.MODULE}}/internal/plataforma/versao.Version={{.VERSION}}
@@ -63,6 +63,11 @@ tasks:
       - go build -trimpath -ldflags "{{.LDFLAGS}}" -o bin/rtc-regular ./cmd/rtc-regular
       - go build -trimpath -ldflags "{{.LDFLAGS}}" -o bin/rtc-simples ./cmd/rtc-simples
       - go build -trimpath -ldflags "{{.LDFLAGS}}" -o bin/rtc ./cmd/rtc
+
+  release:check:
+    desc: Valida a configuração do GoReleaser
+    cmds:
+      - goreleaser check
 
   ci:
     desc: Esteira local equivalente ao CI
