@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verificacao:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache: true
+
+      - name: gofmt
+        run: test -z "$(gofmt -l .)"
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: staticcheck
+        run: |
+          go install honnef.co/go/tools/cmd/staticcheck@latest
+          "$(go env GOPATH)/bin/staticcheck" ./...
+
+      - name: go test -race
+        run: go test -race -count=1 ./...
+
+      - name: build dos três binários
+        run: |
+          go build -trimpath -o /tmp/rtc-regular ./cmd/rtc-regular
+          go build -trimpath -o /tmp/rtc-simples ./cmd/rtc-simples
+          go build -trimpath -o /tmp/rtc ./cmd/rtc

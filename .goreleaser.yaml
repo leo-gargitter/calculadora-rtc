@@ -1,0 +1,98 @@
+version: 2
+
+project_name: calculadora-rtc
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: rtc-regular
+    main: ./cmd/rtc-regular
+    binary: rtc-regular
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w
+      - -X github.com/leo-gargitter/calculadora-rtc/internal/plataforma/versao.Version={{.Version}}
+      - -X github.com/leo-gargitter/calculadora-rtc/internal/plataforma/versao.Commit={{.ShortCommit}}
+      - -X github.com/leo-gargitter/calculadora-rtc/internal/plataforma/versao.DataBuild={{.Date}}
+      - -X github.com/leo-gargitter/calculadora-rtc/internal/plataforma/versao.CatalogoVersao=nao-embutido
+
+  - id: rtc-simples
+    main: ./cmd/rtc-simples
+    binary: rtc-simples
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w
+      - -X github.com/leo-gargitter/calculadora-rtc/internal/plataforma/versao.Version={{.Version}}
+      - -X github.com/leo-gargitter/calculadora-rtc/internal/plataforma/versao.Commit={{.ShortCommit}}
+      - -X github.com/leo-gargitter/calculadora-rtc/internal/plataforma/versao.DataBuild={{.Date}}
+      - -X github.com/leo-gargitter/calculadora-rtc/internal/plataforma/versao.CatalogoVersao=nao-embutido
+
+  - id: rtc
+    main: ./cmd/rtc
+    binary: rtc
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w
+      - -X github.com/leo-gargitter/calculadora-rtc/internal/plataforma/versao.Version={{.Version}}
+      - -X github.com/leo-gargitter/calculadora-rtc/internal/plataforma/versao.Commit={{.ShortCommit}}
+      - -X github.com/leo-gargitter/calculadora-rtc/internal/plataforma/versao.DataBuild={{.Date}}
+      - -X github.com/leo-gargitter/calculadora-rtc/internal/plataforma/versao.CatalogoVersao=nao-embutido
+
+archives:
+  - id: rtc-regular
+    ids:
+      - rtc-regular
+    formats:
+      - tar.gz
+    name_template: "rtc-regular_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+  - id: rtc-simples
+    ids:
+      - rtc-simples
+    formats:
+      - tar.gz
+    name_template: "rtc-simples_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+  - id: rtc
+    ids:
+      - rtc
+    formats:
+      - tar.gz
+    name_template: "rtc_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+
+checksum:
+  name_template: checksums.txt
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-next"
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - '^docs:'
+      - '^test:'
