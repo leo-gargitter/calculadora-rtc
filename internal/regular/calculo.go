@@ -54,6 +54,32 @@ type resultadoCbsIbs struct {
 	GrupoDiferimento    *diferimentoInterno
 }
 
+func (s *Servico) existeIncidenciaIS(ctx context.Context, item *ItemEntrada, data string) (bool, error) {
+	ncm := strings.TrimSpace(item.NCM)
+	nbs := strings.TrimSpace(item.NBS)
+	if len(ncm) == 8 {
+		if _, err := s.Catalogo.ConsultarAliquotaAdValoremProduto(ctx, ncm, catalogo.TributoIS, data); err == nil {
+			return true, nil
+		} else if !errors.Is(err, catalogo.ErrNaoEncontrado) && !errors.Is(err, catalogo.ErrEntradaInvalida) {
+			return false, erroInterno("falha ao consultar alíquota ad valorem do Imposto Seletivo")
+		}
+		if _, err := s.Catalogo.ConsultarAliquotaAdRemProduto(ctx, ncm, catalogo.TributoIS, data); err == nil {
+			return true, nil
+		} else if !errors.Is(err, catalogo.ErrNaoEncontrado) && !errors.Is(err, catalogo.ErrEntradaInvalida) {
+			return false, erroInterno("falha ao consultar alíquota ad rem do Imposto Seletivo")
+		}
+		return false, nil
+	}
+	if len(nbs) == 9 {
+		if _, err := s.Catalogo.ConsultarAliquotaAdValoremServico(ctx, nbs, catalogo.TributoIS, 0, data); err == nil {
+			return true, nil
+		} else if !errors.Is(err, catalogo.ErrNaoEncontrado) && !errors.Is(err, catalogo.ErrEntradaInvalida) {
+			return false, erroInterno("falha ao consultar alíquota ad valorem do Imposto Seletivo")
+		}
+	}
+	return false, nil
+}
+
 func (s *Servico) analisarAliquotaIS(ctx context.Context, item *ItemEntrada, ano int, data string) (*modeloIS, bool, error) {
 	var adValorem, adRem *tributo.Decimal
 	if item.ImpostoSeletivo != nil && item.AliquotasNominais != nil && item.AliquotasNominais.ImpostoSeletivo != nil {
@@ -76,14 +102,16 @@ func (s *Servico) analisarAliquotaIS(ctx context.Context, item *ItemEntrada, ano
 			adRem = &d
 		}
 	}
-	incidencia := false
+	incidencia, err := s.existeIncidenciaIS(ctx, item, data)
+	if err != nil {
+		return nil, false, err
+	}
 	ncm := strings.TrimSpace(item.NCM)
 	nbs := strings.TrimSpace(item.NBS)
 	if len(ncm) == 8 {
 		if adValorem == nil {
 			reg, err := s.Catalogo.ConsultarAliquotaAdValoremProduto(ctx, ncm, catalogo.TributoIS, data)
 			if err == nil {
-				incidencia = true
 				if reg.Valor != nil && strings.TrimSpace(*reg.Valor) != "" {
 					d, errP := decTexto(*reg.Valor)
 					if errP != nil {
@@ -98,7 +126,6 @@ func (s *Servico) analisarAliquotaIS(ctx context.Context, item *ItemEntrada, ano
 		if adRem == nil {
 			reg, err := s.Catalogo.ConsultarAliquotaAdRemProduto(ctx, ncm, catalogo.TributoIS, data)
 			if err == nil {
-				incidencia = true
 				if reg.Valor != nil && strings.TrimSpace(*reg.Valor) != "" {
 					d, errP := decTexto(*reg.Valor)
 					if errP != nil {
@@ -110,21 +137,18 @@ func (s *Servico) analisarAliquotaIS(ctx context.Context, item *ItemEntrada, ano
 				return nil, false, erroInterno("falha ao consultar alíquota ad rem do Imposto Seletivo")
 			}
 		}
-	} else if len(nbs) == 9 {
-		if adValorem == nil {
-			reg, err := s.Catalogo.ConsultarAliquotaAdValoremServico(ctx, nbs, catalogo.TributoIS, 0, data)
-			if err == nil {
-				incidencia = true
-				if reg.Valor != nil && strings.TrimSpace(*reg.Valor) != "" {
-					d, errP := decTexto(*reg.Valor)
-					if errP != nil {
-						return nil, false, erroInterno("alíquota ad valorem do Imposto Seletivo inválida no catálogo")
-					}
-					adValorem = &d
+	} else if len(nbs) == 9 && adValorem == nil {
+		reg, err := s.Catalogo.ConsultarAliquotaAdValoremServico(ctx, nbs, catalogo.TributoIS, 0, data)
+		if err == nil {
+			if reg.Valor != nil && strings.TrimSpace(*reg.Valor) != "" {
+				d, errP := decTexto(*reg.Valor)
+				if errP != nil {
+					return nil, false, erroInterno("alíquota ad valorem do Imposto Seletivo inválida no catálogo")
 				}
-			} else if !errors.Is(err, catalogo.ErrNaoEncontrado) && !errors.Is(err, catalogo.ErrEntradaInvalida) {
-				return nil, false, erroInterno("falha ao consultar alíquota ad valorem do Imposto Seletivo")
+				adValorem = &d
 			}
+		} else if !errors.Is(err, catalogo.ErrNaoEncontrado) && !errors.Is(err, catalogo.ErrEntradaInvalida) {
+			return nil, false, erroInterno("falha ao consultar alíquota ad valorem do Imposto Seletivo")
 		}
 	}
 	if adValorem != nil || adRem != nil {
@@ -132,7 +156,7 @@ func (s *Servico) analisarAliquotaIS(ctx context.Context, item *ItemEntrada, ano
 		if item.ImpostoSeletivo != nil {
 			m.UnidadeMedida = item.ImpostoSeletivo.Unidade
 		}
-		return m, true, nil
+		return m, incidencia, nil
 	}
 	return nil, incidencia, nil
 }

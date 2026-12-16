@@ -530,6 +530,18 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 		return nil, err
 	}
 
+	// Sem tpDoc, a ausência de incidência do IS já caracteriza o grupo
+	// informado indevidamente, sem depender dos demais campos do grupo.
+	if item.ImpostoSeletivo != nil && ctxOp.TpDFe == nil {
+		incidencia, errInc := s.existeIncidenciaIS(ctx, item, data)
+		if errInc != nil {
+			return nil, errInc
+		}
+		if !incidencia {
+			return nil, novoErro("REG-014", "impostoSeletivo", "Os dados do Imposto Seletivo foram informados, mas a classificação tributária selecionada não prevê incidência.")
+		}
+	}
+
 	// Imposto Seletivo.
 	var isModel *modeloIS
 	var classeIS *catalogo.ClassificacaoRegular
@@ -563,6 +575,15 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 	if errModelo != nil {
 		return nil, errModelo
 	}
+	if ctxOp.TpDFe != nil && !impostoSeletivoAplicavel(ctxOp.TpDFe.Sigla) && modelo != nil {
+		campo := "NCM"
+		valor := item.NCM
+		if strings.TrimSpace(valor) == "" {
+			campo = "NBS"
+			valor = item.NBS
+		}
+		return nil, novoErro("REG-032", "impostoSeletivo", fmt.Sprintf("O tipo de documento fiscal %d não admite Imposto Seletivo para %s %s.", ctxOp.TpDFe.Tipo, campo, valor))
+	}
 	isModel = modelo
 	if isModel == nil && ctxOp.Ano >= 2027 && incidenciaIS {
 		if item.ImpostoSeletivo == nil {
@@ -576,7 +597,7 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 		}
 		return nil, novoErro("REG-035", "impostoSeletivo", "A NCM/NBS possui incidência do Imposto Seletivo, mas a alíquota ainda não foi definida em lei e não foi informada pelo usuário.")
 	}
-	if isModel == nil && !incidenciaIS && item.ImpostoSeletivo != nil {
+	if !incidenciaIS && item.ImpostoSeletivo != nil {
 		return nil, novoErro("REG-014", "impostoSeletivo", "Os dados do Imposto Seletivo foram informados, mas a classificação tributária selecionada não prevê incidência.")
 	}
 	if isModel != nil {
@@ -905,6 +926,15 @@ func (s *Servico) validarNBSAplicavel(ctx context.Context, nbs string, classe ca
 func normalizarSigla(sigla string) string {
 	r := strings.NewReplacer(" ", "", "-", "", "_", "")
 	return strings.ToUpper(r.Replace(sigla))
+}
+
+func impostoSeletivoAplicavel(sigla string) bool {
+	switch normalizarSigla(sigla) {
+	case "NFE", "NFCE":
+		return true
+	default:
+		return false
+	}
 }
 
 func textoTresDigitos(v string) bool {
