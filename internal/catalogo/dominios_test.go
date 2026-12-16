@@ -3,8 +3,48 @@ package catalogo
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 )
+
+func TestMunicipiosVigenciasComHorarioNormalizadas(t *testing.T) {
+	ctx := context.Background()
+	cat := catTeste(t)
+
+	municipios, err := cat.ListarMunicipios(ctx, "SP", "2026-06-15")
+	if err != nil {
+		t.Fatalf("ListarMunicipios: %v", err)
+	}
+	if len(municipios) == 0 {
+		t.Fatal("esperava municípios paulistas vigentes")
+	}
+	for _, m := range municipios {
+		if len(m.Vigencia.Inicio) != 10 || strings.ContainsAny(m.Vigencia.Inicio, "T ") {
+			t.Fatalf("município %d com início fora de AAAA-MM-DD: %q", m.Codigo, m.Vigencia.Inicio)
+		}
+		if m.Vigencia.Fim != "" && (len(m.Vigencia.Fim) != 10 || strings.ContainsAny(m.Vigencia.Fim, "T ")) {
+			t.Fatalf("município %d com fim fora de AAAA-MM-DD: %q", m.Codigo, m.Vigencia.Fim)
+		}
+	}
+
+	// O município 353950910 tem fim de vigência com horário no banco oficial.
+	historicos, err := cat.ListarMunicipios(ctx, "SP", "2000-04-11")
+	if err != nil {
+		t.Fatalf("ListarMunicipios histórico: %v", err)
+	}
+	achou := false
+	for _, m := range historicos {
+		if m.Codigo == 353950910 {
+			achou = true
+			if m.Vigencia.Inicio != "1980-01-01" || m.Vigencia.Fim != "2000-04-11" {
+				t.Fatalf("vigência histórica inesperada: %+v", m.Vigencia)
+			}
+		}
+	}
+	if !achou {
+		t.Fatal("município 353950910 deveria estar vigente em 2000-04-11")
+	}
+}
 
 func TestDominios(t *testing.T) {
 	ctx := context.Background()

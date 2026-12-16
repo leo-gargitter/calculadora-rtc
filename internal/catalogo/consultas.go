@@ -181,11 +181,11 @@ func (c *Catalogo) ConsultarNCM(ctx context.Context, codigo, data string) (NCM, 
 	var n NCM
 	var inicio, fim string
 	err = c.db.QueryRowContext(ctx, `
-		SELECT NCM_CD, NCM_DESCRICAO, NCM_INICIO_VIGENCIA, COALESCE(NULLIF(NCM_FIM_VIGENCIA, ''), '')
+		SELECT NCM_CD, NCM_DESCRICAO, substr(NCM_INICIO_VIGENCIA, 1, 10), COALESCE(NULLIF(substr(NCM_FIM_VIGENCIA, 1, 10), ''), '')
 		FROM NCM
 		WHERE NCM_CD = ?
-		  AND ? BETWEEN NCM_INICIO_VIGENCIA AND COALESCE(NULLIF(NCM_FIM_VIGENCIA, ''), '`+fimAberto+`')
-		ORDER BY NCM_INICIO_VIGENCIA DESC
+		  AND ? BETWEEN substr(NCM_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(NCM_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
+		ORDER BY substr(NCM_INICIO_VIGENCIA, 1, 10) DESC
 		LIMIT 1`, codigo, data).Scan(&n.Codigo, &n.Descricao, &inicio, &fim)
 	if errors.Is(err, sql.ErrNoRows) {
 		return NCM{}, fmt.Errorf("%w: NCM %s não vigente em %s", ErrNaoEncontrado, codigo, data)
@@ -214,7 +214,7 @@ func (c *Catalogo) ExisteNCM(ctx context.Context, codigo, data string) (bool, er
 		SELECT EXISTS (
 			SELECT 1 FROM NCM
 			WHERE NCM_CD = ?
-			  AND ? BETWEEN NCM_INICIO_VIGENCIA AND COALESCE(NULLIF(NCM_FIM_VIGENCIA, ''), '`+fimAberto+`')
+			  AND ? BETWEEN substr(NCM_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(NCM_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		)`, codigo, data).Scan(&existe)
 	if err != nil {
 		return false, erroConsulta("verificar NCM", err)
@@ -231,10 +231,10 @@ func (c *Catalogo) ListarNCM(ctx context.Context, data string) ([]NCM, error) {
 		return nil, err
 	}
 	rows, err := c.db.QueryContext(ctx, `
-		SELECT NCM_CD, NCM_DESCRICAO, NCM_INICIO_VIGENCIA, COALESCE(NULLIF(NCM_FIM_VIGENCIA, ''), '')
+		SELECT NCM_CD, NCM_DESCRICAO, substr(NCM_INICIO_VIGENCIA, 1, 10), COALESCE(NULLIF(substr(NCM_FIM_VIGENCIA, 1, 10), ''), '')
 		FROM NCM
 		WHERE length(NCM_CD) = 8
-		  AND ? BETWEEN NCM_INICIO_VIGENCIA AND COALESCE(NULLIF(NCM_FIM_VIGENCIA, ''), '`+fimAberto+`')
+		  AND ? BETWEEN substr(NCM_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(NCM_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		ORDER BY NCM_CD`, data)
 	if err != nil {
 		return nil, erroConsulta("listar NCM", err)
@@ -277,7 +277,7 @@ func (c *Catalogo) DescricaoNCM(ctx context.Context, codigo string, limite int, 
 	err = c.db.QueryRowContext(ctx, `
 		SELECT NCM_DESCRICAO FROM NCM
 		WHERE NCM_CD = ?
-		  AND ? BETWEEN NCM_INICIO_VIGENCIA AND COALESCE(NULLIF(NCM_FIM_VIGENCIA, ''), '`+fimAberto+`')
+		  AND ? BETWEEN substr(NCM_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(NCM_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		LIMIT 1`, codigo[:limite], data).Scan(&descricao)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", fmt.Errorf("%w: descrição de NCM %s não encontrada em %s", ErrNaoEncontrado, codigo[:limite], data)
@@ -304,11 +304,11 @@ func (c *Catalogo) ConsultarNBS(ctx context.Context, codigo, data string) (NBS, 
 	var inicio, fim string
 	var lc116 sql.NullString
 	err = c.db.QueryRowContext(ctx, `
-		SELECT NBS_CD, NBS_DESCRICAO, NBS_LC_116, NBS_INICIO_VIGENCIA, COALESCE(NULLIF(NBS_FIM_VIGENCIA, ''), '')
+		SELECT NBS_CD, NBS_DESCRICAO, NBS_LC_116, substr(NBS_INICIO_VIGENCIA, 1, 10), COALESCE(NULLIF(substr(NBS_FIM_VIGENCIA, 1, 10), ''), '')
 		FROM NBS
 		WHERE NBS_CD = ?
-		  AND ? BETWEEN NBS_INICIO_VIGENCIA AND COALESCE(NULLIF(NBS_FIM_VIGENCIA, ''), '`+fimAberto+`')
-		ORDER BY NBS_INICIO_VIGENCIA DESC
+		  AND ? BETWEEN substr(NBS_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(NBS_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
+		ORDER BY substr(NBS_INICIO_VIGENCIA, 1, 10) DESC
 		LIMIT 1`, codigo, data).Scan(&n.Codigo, &n.Descricao, &lc116, &inicio, &fim)
 	if errors.Is(err, sql.ErrNoRows) {
 		return NBS{}, fmt.Errorf("%w: NBS %s não vigente em %s", ErrNaoEncontrado, codigo, data)
@@ -338,7 +338,7 @@ func (c *Catalogo) ExisteNBS(ctx context.Context, codigo, data string) (bool, er
 		SELECT EXISTS (
 			SELECT 1 FROM NBS
 			WHERE NBS_CD = ?
-			  AND ? BETWEEN NBS_INICIO_VIGENCIA AND COALESCE(NULLIF(NBS_FIM_VIGENCIA, ''), '`+fimAberto+`')
+			  AND ? BETWEEN substr(NBS_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(NBS_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		)`, codigo, data).Scan(&existe)
 	if err != nil {
 		return false, erroConsulta("verificar NBS", err)
@@ -355,10 +355,10 @@ func (c *Catalogo) ListarNBS(ctx context.Context, data string) ([]NBS, error) {
 		return nil, err
 	}
 	rows, err := c.db.QueryContext(ctx, `
-		SELECT NBS_CD, NBS_DESCRICAO, NBS_LC_116, NBS_INICIO_VIGENCIA, COALESCE(NULLIF(NBS_FIM_VIGENCIA, ''), '')
+		SELECT NBS_CD, NBS_DESCRICAO, NBS_LC_116, substr(NBS_INICIO_VIGENCIA, 1, 10), COALESCE(NULLIF(substr(NBS_FIM_VIGENCIA, 1, 10), ''), '')
 		FROM NBS
 		WHERE length(NBS_CD) = 9
-		  AND ? BETWEEN NBS_INICIO_VIGENCIA AND COALESCE(NULLIF(NBS_FIM_VIGENCIA, ''), '`+fimAberto+`')
+		  AND ? BETWEEN substr(NBS_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(NBS_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		ORDER BY NBS_CD`, data)
 	if err != nil {
 		return nil, erroConsulta("listar NBS", err)
@@ -416,7 +416,7 @@ func (c *Catalogo) NCMAplicavel(ctx context.Context, ncm string, classificacaoID
 			SELECT 1 FROM NCM_APLICAVEL n
 			WHERE n.NCMA_NCM_CD = substr(?, 1, length(n.NCMA_NCM_CD))
 			  AND n.NCMA_CLTR_ID = ?
-			  AND ? BETWEEN n.NCMA_INICIO_VIGENCIA AND COALESCE(NULLIF(n.NCMA_FIM_VIGENCIA, ''), '`+fimAberto+`')
+			  AND ? BETWEEN substr(n.NCMA_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(n.NCMA_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		)`, ncm, classificacaoID, data)
 	if err != nil || !temVinculo {
 		return false, err
@@ -429,7 +429,7 @@ func (c *Catalogo) NCMAplicavel(ctx context.Context, ncm string, classificacaoID
 			WHERE n.NCMA_NCM_CD = substr(?, 1, length(n.NCMA_NCM_CD))
 			  AND e.ENCM_NCM_CD = substr(?, 1, length(e.ENCM_NCM_CD))
 			  AND n.NCMA_CLTR_ID = ?
-			  AND ? BETWEEN e.ENCM_INICIO_VIGENCIA AND COALESCE(NULLIF(e.ENCM_FIM_VIGENCIA, ''), '`+fimAberto+`')
+			  AND ? BETWEEN substr(e.ENCM_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(e.ENCM_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		)`, ncm, ncm, classificacaoID, data)
 	if err != nil || !temExcecao {
 		return temVinculo, err
@@ -441,8 +441,8 @@ func (c *Catalogo) NCMAplicavel(ctx context.Context, ncm string, classificacaoID
 			LEFT JOIN EXCECAO_NCM_APLICAVEL e ON e.ENCM_NCMA_ID = n.NCMA_ID
 			WHERE n.NCMA_NCM_CD = substr(?, 1, length(n.NCMA_NCM_CD))
 			  AND n.NCMA_CLTR_ID = ?
-			  AND ? BETWEEN n.NCMA_INICIO_VIGENCIA AND COALESCE(NULLIF(n.NCMA_FIM_VIGENCIA, ''), '`+fimAberto+`')
-			  AND (e.ENCM_ID IS NULL OR NOT (? BETWEEN e.ENCM_INICIO_VIGENCIA AND COALESCE(NULLIF(e.ENCM_FIM_VIGENCIA, ''), '`+fimAberto+`')))
+			  AND ? BETWEEN substr(n.NCMA_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(n.NCMA_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
+			  AND (e.ENCM_ID IS NULL OR NOT (? BETWEEN substr(e.ENCM_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(e.ENCM_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')))
 		)`, ncm, classificacaoID, data, data)
 	if err != nil {
 		return false, err
@@ -473,7 +473,7 @@ func (c *Catalogo) NBSAplicavel(ctx context.Context, nbs string, classificacaoID
 			SELECT 1 FROM NBS_APLICAVEL n
 			WHERE n.NBSA_NBS_CD = substr(?, 1, length(n.NBSA_NBS_CD))
 			  AND n.NBSA_CLTR_ID = ?
-			  AND ? BETWEEN n.NBSA_INICIO_VIGENCIA AND COALESCE(NULLIF(n.NBSA_FIM_VIGENCIA, ''), '`+fimAberto+`')
+			  AND ? BETWEEN substr(n.NBSA_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(n.NBSA_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		)`, nbs, classificacaoID, data)
 	if err != nil || !temVinculo {
 		return false, err
@@ -486,7 +486,7 @@ func (c *Catalogo) NBSAplicavel(ctx context.Context, nbs string, classificacaoID
 			WHERE n.NBSA_NBS_CD = substr(?, 1, length(n.NBSA_NBS_CD))
 			  AND e.ENBS_NBS_CD = substr(?, 1, length(e.ENBS_NBS_CD))
 			  AND n.NBSA_CLTR_ID = ?
-			  AND ? BETWEEN e.ENBS_INICIO_VIGENCIA AND COALESCE(NULLIF(e.ENBS_FIM_VIGENCIA, ''), '`+fimAberto+`')
+			  AND ? BETWEEN substr(e.ENBS_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(e.ENBS_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		)`, nbs, nbs, classificacaoID, data)
 	if err != nil || !temExcecao {
 		return temVinculo, err
@@ -498,8 +498,8 @@ func (c *Catalogo) NBSAplicavel(ctx context.Context, nbs string, classificacaoID
 			LEFT JOIN EXCECAO_NBS_APLICAVEL e ON e.ENBS_NBSA_ID = n.NBSA_ID
 			WHERE n.NBSA_NBS_CD = substr(?, 1, length(n.NBSA_NBS_CD))
 			  AND n.NBSA_CLTR_ID = ?
-			  AND ? BETWEEN n.NBSA_INICIO_VIGENCIA AND COALESCE(NULLIF(n.NBSA_FIM_VIGENCIA, ''), '`+fimAberto+`')
-			  AND (e.ENBS_ID IS NULL OR NOT (? BETWEEN e.ENBS_INICIO_VIGENCIA AND COALESCE(NULLIF(e.ENBS_FIM_VIGENCIA, ''), '`+fimAberto+`')))
+			  AND ? BETWEEN substr(n.NBSA_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(n.NBSA_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
+			  AND (e.ENBS_ID IS NULL OR NOT (? BETWEEN substr(e.ENBS_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(e.ENBS_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')))
 		)`, nbs, classificacaoID, data, data)
 	if err != nil {
 		return false, err
@@ -511,8 +511,8 @@ const selectClassificacao = `
 SELECT ct.CLTR_ID, ct.CLTR_CD, ct.CLTR_DESCRICAO, ct.CLTR_MEMORIA_CALCULO,
        st.SITR_CD, st.SITR_DESCRICAO, ct.CLTR_TIPO_ALIQUOTA,
        COALESCE(ct.CLTR_NOMENCLATURA, ''), COALESCE(ct.CLTR_ANEXO, ''),
-       COALESCE(ct.CLTR_DATA_ATUALIZACAO, ''), ct.CLTR_INICIO_VIGENCIA,
-       COALESCE(NULLIF(ct.CLTR_FIM_VIGENCIA, ''), ''),
+       COALESCE(ct.CLTR_DATA_ATUALIZACAO, ''), substr(ct.CLTR_INICIO_VIGENCIA, 1, 10),
+       COALESCE(NULLIF(substr(ct.CLTR_FIM_VIGENCIA, 1, 10), ''), ''),
        COALESCE(tt.TRTR_ID, 0), COALESCE(tt.TRTR_DESCRICAO, ''),
        COALESCE(tt.TRTR_IN_INCOMPATIVEL_COM_SUSPENSAO, 0),
        COALESCE(tt.TRTR_IN_EXIGE_GRUPO_DESONERACAO, 0),
@@ -524,17 +524,17 @@ LEFT JOIN TRATAMENTO_TRIBUTARIO tt
            SELECT tc.TRCL_TRTR_ID
            FROM TRATAMENTO_CLASSIFICACAO tc
            WHERE tc.TRCL_CLTR_ID = ct.CLTR_ID
-             AND ? BETWEEN tc.TRCL_INICIO_VIGENCIA
-                       AND COALESCE(NULLIF(tc.TRCL_FIM_VIGENCIA, ''), '` + fimAberto + `')
+             AND ? BETWEEN substr(tc.TRCL_INICIO_VIGENCIA, 1, 10)
+                       AND COALESCE(NULLIF(substr(tc.TRCL_FIM_VIGENCIA, 1, 10), ''), '` + fimAberto + `')
            ORDER BY tc.TRCL_ID DESC
            LIMIT 1
        )
-      AND ? BETWEEN tt.TRTR_INICIO_VIGENCIA
-                AND COALESCE(NULLIF(tt.TRTR_FIM_VIGENCIA, ''), '` + fimAberto + `')
-WHERE ? BETWEEN ct.CLTR_INICIO_VIGENCIA
-            AND COALESCE(NULLIF(ct.CLTR_FIM_VIGENCIA, ''), '` + fimAberto + `')
-  AND ? BETWEEN st.SITR_INICIO_VIGENCIA
-            AND COALESCE(NULLIF(st.SITR_FIM_VIGENCIA, ''), '` + fimAberto + `')
+      AND ? BETWEEN substr(tt.TRTR_INICIO_VIGENCIA, 1, 10)
+                AND COALESCE(NULLIF(substr(tt.TRTR_FIM_VIGENCIA, 1, 10), ''), '` + fimAberto + `')
+WHERE ? BETWEEN substr(ct.CLTR_INICIO_VIGENCIA, 1, 10)
+            AND COALESCE(NULLIF(substr(ct.CLTR_FIM_VIGENCIA, 1, 10), ''), '` + fimAberto + `')
+  AND ? BETWEEN substr(st.SITR_INICIO_VIGENCIA, 1, 10)
+            AND COALESCE(NULLIF(substr(st.SITR_FIM_VIGENCIA, 1, 10), ''), '` + fimAberto + `')
 `
 
 const filtroClassificacaoTributo = `
@@ -544,10 +544,10 @@ const filtroClassificacaoTributo = `
       JOIN TRIBUTO tb ON tb.TBTO_ID = tst.TRST_TBTO_ID
       WHERE tst.TRST_SITR_ID = st.SITR_ID
         AND tb.TBTO_ID = ?
-        AND ? BETWEEN tst.TRST_INICIO_VIGENCIA
-                  AND COALESCE(NULLIF(tst.TRST_FIM_VIGENCIA, ''), '` + fimAberto + `')
-        AND ? BETWEEN tb.TBTO_INICIO_VIGENCIA
-                  AND COALESCE(NULLIF(tb.TBTO_FIM_VIGENCIA, ''), '` + fimAberto + `')
+        AND ? BETWEEN substr(tst.TRST_INICIO_VIGENCIA, 1, 10)
+                  AND COALESCE(NULLIF(substr(tst.TRST_FIM_VIGENCIA, 1, 10), ''), '` + fimAberto + `')
+        AND ? BETWEEN substr(tb.TBTO_INICIO_VIGENCIA, 1, 10)
+                  AND COALESCE(NULLIF(substr(tb.TBTO_FIM_VIGENCIA, 1, 10), ''), '` + fimAberto + `')
   )`
 
 func (c *Catalogo) consultarClassificacoes(ctx context.Context, data, filtro, ordem string, argsFiltro ...any) ([]ClassificacaoTributaria, error) {
@@ -719,8 +719,8 @@ func (c *Catalogo) ClassificacoesPorNCM(ctx context.Context, ncm, data string) (
 		FROM NCM_APLICAVEL n
 		JOIN CLASSIFICACAO_TRIBUTARIA ct ON ct.CLTR_ID = n.NCMA_CLTR_ID
 		WHERE n.NCMA_NCM_CD = substr(?, 1, length(n.NCMA_NCM_CD))
-		  AND ? BETWEEN n.NCMA_INICIO_VIGENCIA AND COALESCE(NULLIF(n.NCMA_FIM_VIGENCIA, ''), '` + fimAberto + `')
-		  AND ? BETWEEN ct.CLTR_INICIO_VIGENCIA AND COALESCE(NULLIF(ct.CLTR_FIM_VIGENCIA, ''), '` + fimAberto + `')
+		  AND ? BETWEEN substr(n.NCMA_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(n.NCMA_FIM_VIGENCIA, 1, 10), ''), '` + fimAberto + `')
+		  AND ? BETWEEN substr(ct.CLTR_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(ct.CLTR_FIM_VIGENCIA, 1, 10), ''), '` + fimAberto + `')
 		ORDER BY ct.CLTR_ID`
 	return c.classificacoesVinculadas(ctx, data, query, "NCM", []any{ncm, data, data})
 }
@@ -744,8 +744,8 @@ func (c *Catalogo) ClassificacoesPorNBS(ctx context.Context, nbs, data string) (
 		FROM NBS_APLICAVEL n
 		JOIN CLASSIFICACAO_TRIBUTARIA ct ON ct.CLTR_ID = n.NBSA_CLTR_ID
 		WHERE n.NBSA_NBS_CD = substr(?, 1, length(n.NBSA_NBS_CD))
-		  AND ? BETWEEN n.NBSA_INICIO_VIGENCIA AND COALESCE(NULLIF(n.NBSA_FIM_VIGENCIA, ''), '` + fimAberto + `')
-		  AND ? BETWEEN ct.CLTR_INICIO_VIGENCIA AND COALESCE(NULLIF(ct.CLTR_FIM_VIGENCIA, ''), '` + fimAberto + `')
+		  AND ? BETWEEN substr(n.NBSA_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(n.NBSA_FIM_VIGENCIA, 1, 10), ''), '` + fimAberto + `')
+		  AND ? BETWEEN substr(ct.CLTR_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(ct.CLTR_FIM_VIGENCIA, 1, 10), ''), '` + fimAberto + `')
 		ORDER BY ct.CLTR_ID`
 	return c.classificacoesVinculadas(ctx, data, query, "NBS", []any{nbs, data, data})
 }
@@ -764,12 +764,12 @@ func (c *Catalogo) ReducoesClassificacao(ctx context.Context, classificacaoID in
 	}
 	rows, err := c.db.QueryContext(ctx, `
 		SELECT p.PERE_TBTO_ID, tb.TBTO_SIGLA, CAST(p.PERE_VALOR AS TEXT),
-		       p.PERE_INICIO_VIGENCIA, COALESCE(NULLIF(p.PERE_FIM_VIGENCIA, ''), '')
+		       substr(p.PERE_INICIO_VIGENCIA, 1, 10), COALESCE(NULLIF(substr(p.PERE_FIM_VIGENCIA, 1, 10), ''), '')
 		FROM PERCENTUAL_REDUCAO p
 		JOIN TRIBUTO tb ON tb.TBTO_ID = p.PERE_TBTO_ID
 		WHERE p.PERE_CLTR_ID = ?
-		  AND ? BETWEEN p.PERE_INICIO_VIGENCIA AND COALESCE(NULLIF(p.PERE_FIM_VIGENCIA, ''), '`+fimAberto+`')
-		  AND ? BETWEEN tb.TBTO_INICIO_VIGENCIA AND COALESCE(NULLIF(tb.TBTO_FIM_VIGENCIA, ''), '`+fimAberto+`')
+		  AND ? BETWEEN substr(p.PERE_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(p.PERE_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
+		  AND ? BETWEEN substr(tb.TBTO_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(tb.TBTO_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		ORDER BY tb.TBTO_SIGLA`, classificacaoID, data, data)
 	if err != nil {
 		return nil, erroConsulta("consultar reduções", err)
@@ -823,13 +823,13 @@ func (c *Catalogo) ConsultarAliquotaReferencia(ctx context.Context, tributoID in
 	}
 	rows, err := c.db.QueryContext(ctx, `
 		SELECT a.ALRE_TBTO_ID, t.TBTO_NOME, t.TBTO_SIGLA, CAST(a.ALRE_VALOR AS TEXT),
-		       a.ALRE_INICIO_VIGENCIA, COALESCE(NULLIF(a.ALRE_FIM_VIGENCIA, ''), '')
+		       substr(a.ALRE_INICIO_VIGENCIA, 1, 10), COALESCE(NULLIF(substr(a.ALRE_FIM_VIGENCIA, 1, 10), ''), '')
 		FROM ALIQUOTA_REFERENCIA a
 		JOIN TRIBUTO t ON t.TBTO_ID = a.ALRE_TBTO_ID
 		WHERE a.ALRE_TBTO_ID = ?
-		  AND ? BETWEEN a.ALRE_INICIO_VIGENCIA AND COALESCE(NULLIF(a.ALRE_FIM_VIGENCIA, ''), '`+fimAberto+`')
-		  AND ? BETWEEN t.TBTO_INICIO_VIGENCIA AND COALESCE(NULLIF(t.TBTO_FIM_VIGENCIA, ''), '`+fimAberto+`')
-		ORDER BY a.ALRE_INICIO_VIGENCIA DESC, a.ALRE_ID DESC
+		  AND ? BETWEEN substr(a.ALRE_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(a.ALRE_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
+		  AND ? BETWEEN substr(t.TBTO_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(t.TBTO_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
+		ORDER BY substr(a.ALRE_INICIO_VIGENCIA, 1, 10) DESC, a.ALRE_ID DESC
 		LIMIT 1`, tributoID, data, data)
 	if err != nil {
 		return AliquotaReferencia{}, erroConsulta("consultar alíquota de referência", err)
@@ -857,11 +857,11 @@ func (c *Catalogo) ListarAliquotasReferencia(ctx context.Context, data string) (
 	}
 	rows, err := c.db.QueryContext(ctx, `
 		SELECT a.ALRE_TBTO_ID, t.TBTO_NOME, t.TBTO_SIGLA, CAST(a.ALRE_VALOR AS TEXT),
-		       a.ALRE_INICIO_VIGENCIA, COALESCE(NULLIF(a.ALRE_FIM_VIGENCIA, ''), '')
+		       substr(a.ALRE_INICIO_VIGENCIA, 1, 10), COALESCE(NULLIF(substr(a.ALRE_FIM_VIGENCIA, 1, 10), ''), '')
 		FROM ALIQUOTA_REFERENCIA a
 		JOIN TRIBUTO t ON t.TBTO_ID = a.ALRE_TBTO_ID
-		WHERE ? BETWEEN a.ALRE_INICIO_VIGENCIA AND COALESCE(NULLIF(a.ALRE_FIM_VIGENCIA, ''), '`+fimAberto+`')
-		  AND ? BETWEEN t.TBTO_INICIO_VIGENCIA AND COALESCE(NULLIF(t.TBTO_FIM_VIGENCIA, ''), '`+fimAberto+`')
+		WHERE ? BETWEEN substr(a.ALRE_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(a.ALRE_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
+		  AND ? BETWEEN substr(t.TBTO_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(t.TBTO_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		ORDER BY t.TBTO_SIGLA`, data, data)
 	if err != nil {
 		return nil, erroConsulta("listar alíquotas de referência", err)
@@ -892,18 +892,18 @@ func (c *Catalogo) ConsultarAliquotaPadrao(ctx context.Context, tributoID, ufCod
 		SELECT t.TBTO_ID, t.TBTO_SIGLA, CAST(r.ALRE_VALOR AS TEXT),
 		       CASE WHEN p.ALPA_ID IS NULL THEN NULL ELSE CAST(p.ALPA_VALOR AS TEXT) END,
 		       COALESCE(p.ALPA_FORMA_APLICACAO, ''),
-		       COALESCE(p.ALPA_INICIO_VIGENCIA, ''),
-		       COALESCE(NULLIF(p.ALPA_FIM_VIGENCIA, ''), '')
+		       COALESCE(substr(p.ALPA_INICIO_VIGENCIA, 1, 10), ''),
+		       COALESCE(NULLIF(substr(p.ALPA_FIM_VIGENCIA, 1, 10), ''), '')
 		FROM ALIQUOTA_REFERENCIA r
 		JOIN TRIBUTO t ON t.TBTO_ID = r.ALRE_TBTO_ID
 		LEFT JOIN ALIQUOTA_PADRAO p
 		       ON p.ALPA_ALRE_ID = r.ALRE_ID
 		      AND ((? = 0 AND p.ALPA_UF_CD IS NULL) OR p.ALPA_UF_CD = ?)
 		      AND ((? = 0 AND p.ALPA_MUNI_CD IS NULL) OR p.ALPA_MUNI_CD = ?)
-		      AND ? BETWEEN p.ALPA_INICIO_VIGENCIA AND COALESCE(NULLIF(p.ALPA_FIM_VIGENCIA, ''), '`+fimAberto+`')
+		      AND ? BETWEEN substr(p.ALPA_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(p.ALPA_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		WHERE r.ALRE_TBTO_ID = ?
-		  AND ? BETWEEN r.ALRE_INICIO_VIGENCIA AND COALESCE(NULLIF(r.ALRE_FIM_VIGENCIA, ''), '`+fimAberto+`')
-		  AND ? BETWEEN t.TBTO_INICIO_VIGENCIA AND COALESCE(NULLIF(t.TBTO_FIM_VIGENCIA, ''), '`+fimAberto+`')
+		  AND ? BETWEEN substr(r.ALRE_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(r.ALRE_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
+		  AND ? BETWEEN substr(t.TBTO_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(t.TBTO_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		ORDER BY p.ALPA_ID DESC
 		LIMIT 1`, ufCodigo, ufCodigo, municipioCodigo, municipioCodigo, data, tributoID, data, data).
 		Scan(&a.TributoID, &a.TributoSigla, &a.ValorReferencia, &valorProprio,
@@ -956,26 +956,26 @@ func (c *Catalogo) ConsultarAliquotaAdValoremProduto(ctx context.Context, ncm st
 	row := c.db.QueryRowContext(ctx, `
 		SELECT a.AADV_ID,
 		       CASE WHEN a.AADV_VALOR IS NULL THEN NULL ELSE CAST(a.AADV_VALOR AS TEXT) END,
-		       a.AADV_TBTO_ID, a.AADV_CLTR_ID, a.AADV_INICIO_VIGENCIA,
-		       COALESCE(NULLIF(a.AADV_FIM_VIGENCIA, ''), '')
+		       a.AADV_TBTO_ID, a.AADV_CLTR_ID, substr(a.AADV_INICIO_VIGENCIA, 1, 10),
+		       COALESCE(NULLIF(substr(a.AADV_FIM_VIGENCIA, 1, 10), ''), '')
 		FROM ALIQUOTA_AD_VALOREM_PRODUTO ap
 		JOIN ALIQUOTA_AD_VALOREM a ON a.AADV_ID = ap.AAVP_AADV_ID
 		WHERE EXISTS (SELECT 1 FROM NCM n WHERE n.NCM_CD = ?)
 		  AND ap.AAVP_NCM_CD = substr(?, 1, length(ap.AAVP_NCM_CD))
 		  AND a.AADV_TBTO_ID = ?
-		  AND ? BETWEEN ap.AAVP_INICIO_VIGENCIA AND COALESCE(NULLIF(ap.AAVP_FIM_VIGENCIA, ''), '`+fimAberto+`')
-		  AND ? BETWEEN a.AADV_INICIO_VIGENCIA AND COALESCE(NULLIF(a.AADV_FIM_VIGENCIA, ''), '`+fimAberto+`')
+		  AND ? BETWEEN substr(ap.AAVP_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(ap.AAVP_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
+		  AND ? BETWEEN substr(a.AADV_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(a.AADV_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		  AND NOT EXISTS (
 		      SELECT 1 FROM EXCECAO_AD_VALOREM_PRODUTO e
 		      WHERE e.EAVP_NCM_CD = substr(?, 1, length(e.EAVP_NCM_CD))
 		        AND e.EAVP_AAVP_ID = ap.AAVP_ID
-		        AND ? BETWEEN e.EAVP_INICIO_VIGENCIA AND COALESCE(NULLIF(e.EAVP_FIM_VIGENCIA, ''), '`+fimAberto+`')
+		        AND ? BETWEEN substr(e.EAVP_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(e.EAVP_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		  )
 		  AND NOT EXISTS (
 		      SELECT 1 FROM EXCECAO_AD_VALOREM_PRODUTO e
 		      WHERE e.EAVP_NCM_CD = substr(ap.AAVP_NCM_CD, 1, length(e.EAVP_NCM_CD))
 		        AND e.EAVP_AAVP_ID = ap.AAVP_ID
-		        AND ? BETWEEN e.EAVP_INICIO_VIGENCIA AND COALESCE(NULLIF(e.EAVP_FIM_VIGENCIA, ''), '`+fimAberto+`')
+		        AND ? BETWEEN substr(e.EAVP_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(e.EAVP_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		  )
 		ORDER BY length(ap.AAVP_NCM_CD) DESC
 		LIMIT 1`, ncm, ncm, tributoID, data, data, ncm, data, data)
@@ -1013,27 +1013,27 @@ func (c *Catalogo) ConsultarAliquotaAdValoremServico(ctx context.Context, nbs st
 	row := c.db.QueryRowContext(ctx, `
 		SELECT a.AADV_ID,
 		       CASE WHEN a.AADV_VALOR IS NULL THEN NULL ELSE CAST(a.AADV_VALOR AS TEXT) END,
-		       a.AADV_TBTO_ID, a.AADV_CLTR_ID, a.AADV_INICIO_VIGENCIA,
-		       COALESCE(NULLIF(a.AADV_FIM_VIGENCIA, ''), '')
+		       a.AADV_TBTO_ID, a.AADV_CLTR_ID, substr(a.AADV_INICIO_VIGENCIA, 1, 10),
+		       COALESCE(NULLIF(substr(a.AADV_FIM_VIGENCIA, 1, 10), ''), '')
 		FROM ALIQUOTA_AD_VALOREM_SERVICO asv
 		JOIN ALIQUOTA_AD_VALOREM a ON a.AADV_ID = asv.AAVS_AADV_ID
 		WHERE EXISTS (SELECT 1 FROM NBS n WHERE n.NBS_CD = ?)
 		  AND asv.AAVS_NBS_CD = substr(?, 1, length(asv.AAVS_NBS_CD))
 		  AND a.AADV_TBTO_ID = ?
 		  AND (? = 0 OR a.AADV_CLTR_ID = ?)
-		  AND ? BETWEEN asv.AAVS_INICIO_VIGENCIA AND COALESCE(NULLIF(asv.AAVS_FIM_VIGENCIA, ''), '`+fimAberto+`')
-		  AND ? BETWEEN a.AADV_INICIO_VIGENCIA AND COALESCE(NULLIF(a.AADV_FIM_VIGENCIA, ''), '`+fimAberto+`')
+		  AND ? BETWEEN substr(asv.AAVS_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(asv.AAVS_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
+		  AND ? BETWEEN substr(a.AADV_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(a.AADV_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		  AND NOT EXISTS (
 		      SELECT 1 FROM EXCECAO_AD_VALOREM_SERVICO e
 		      WHERE e.EAVS_NBS_CD = substr(?, 1, length(e.EAVS_NBS_CD))
 		        AND e.EAVS_AAVS_ID = asv.AAVS_ID
-		        AND ? BETWEEN e.EAVS_INICIO_VIGENCIA AND COALESCE(NULLIF(e.EAVS_FIM_VIGENCIA, ''), '`+fimAberto+`')
+		        AND ? BETWEEN substr(e.EAVS_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(e.EAVS_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		  )
 		  AND NOT EXISTS (
 		      SELECT 1 FROM EXCECAO_AD_VALOREM_SERVICO e
 		      WHERE e.EAVS_NBS_CD = substr(asv.AAVS_NBS_CD, 1, length(e.EAVS_NBS_CD))
 		        AND e.EAVS_AAVS_ID = asv.AAVS_ID
-		        AND ? BETWEEN e.EAVS_INICIO_VIGENCIA AND COALESCE(NULLIF(e.EAVS_FIM_VIGENCIA, ''), '`+fimAberto+`')
+		        AND ? BETWEEN substr(e.EAVS_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(e.EAVS_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		  )
 		ORDER BY length(asv.AAVS_NBS_CD) DESC
 		LIMIT 1`, nbs, nbs, tributoID, classificacaoID, classificacaoID, data, data, nbs, data, data)
@@ -1066,12 +1066,12 @@ func (c *Catalogo) ConsultarAliquotaAdValoremPorClassificacao(ctx context.Contex
 	row := c.db.QueryRowContext(ctx, `
 		SELECT AADV_ID,
 		       CASE WHEN AADV_VALOR IS NULL THEN NULL ELSE CAST(AADV_VALOR AS TEXT) END,
-		       AADV_TBTO_ID, AADV_CLTR_ID, AADV_INICIO_VIGENCIA,
-		       COALESCE(NULLIF(AADV_FIM_VIGENCIA, ''), '')
+		       AADV_TBTO_ID, AADV_CLTR_ID, substr(AADV_INICIO_VIGENCIA, 1, 10),
+		       COALESCE(NULLIF(substr(AADV_FIM_VIGENCIA, 1, 10), ''), '')
 		FROM ALIQUOTA_AD_VALOREM
 		WHERE AADV_TBTO_ID = ?
 		  AND AADV_CLTR_ID = ?
-		  AND ? BETWEEN AADV_INICIO_VIGENCIA AND COALESCE(NULLIF(AADV_FIM_VIGENCIA, ''), '`+fimAberto+`')
+		  AND ? BETWEEN substr(AADV_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(AADV_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		ORDER BY AADV_ID DESC
 		LIMIT 1`, tributoID, classificacaoID, data)
 	a, err := scanAliquotaAdValorem(row)
@@ -1118,26 +1118,26 @@ func (c *Catalogo) ConsultarAliquotaAdRemProduto(ctx context.Context, ncm string
 		SELECT a.AARE_ID,
 		       CASE WHEN a.AARE_VALOR IS NULL THEN NULL ELSE CAST(a.AARE_VALOR AS TEXT) END,
 		       a.AARE_TBTO_ID, a.AARE_UNMD_ID, u.UNMD_SIGLA,
-		       a.AARE_INICIO_VIGENCIA, COALESCE(NULLIF(a.AARE_FIM_VIGENCIA, ''), '')
+		       substr(a.AARE_INICIO_VIGENCIA, 1, 10), COALESCE(NULLIF(substr(a.AARE_FIM_VIGENCIA, 1, 10), ''), '')
 		FROM ALIQUOTA_AD_REM_PRODUTO ap
 		JOIN ALIQUOTA_AD_REM a ON a.AARE_ID = ap.AARP_AARE_ID
 		JOIN UNIDADE_MEDIDA u ON u.UNMD_ID = a.AARE_UNMD_ID
 		WHERE EXISTS (SELECT 1 FROM NCM n WHERE n.NCM_CD = ?)
 		  AND ap.AARP_NCM_CD = substr(?, 1, length(ap.AARP_NCM_CD))
 		  AND a.AARE_TBTO_ID = ?
-		  AND ? BETWEEN ap.AARP_INICIO_VIGENCIA AND COALESCE(NULLIF(ap.AARP_FIM_VIGENCIA, ''), '`+fimAberto+`')
-		  AND ? BETWEEN a.AARE_INICIO_VIGENCIA AND COALESCE(NULLIF(a.AARE_FIM_VIGENCIA, ''), '`+fimAberto+`')
+		  AND ? BETWEEN substr(ap.AARP_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(ap.AARP_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
+		  AND ? BETWEEN substr(a.AARE_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(a.AARE_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		  AND NOT EXISTS (
 		      SELECT 1 FROM EXCECAO_AD_REM_PRODUTO e
 		      WHERE e.EARP_NCM_CD = substr(?, 1, length(e.EARP_NCM_CD))
 		        AND e.EARP_AARP_ID = ap.AARP_ID
-		        AND ? BETWEEN e.EARP_INICIO_VIGENCIA AND COALESCE(NULLIF(e.EARP_FIM_VIGENCIA, ''), '`+fimAberto+`')
+		        AND ? BETWEEN substr(e.EARP_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(e.EARP_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		  )
 		  AND NOT EXISTS (
 		      SELECT 1 FROM EXCECAO_AD_REM_PRODUTO e
 		      WHERE e.EARP_NCM_CD = substr(ap.AARP_NCM_CD, 1, length(e.EARP_NCM_CD))
 		        AND e.EARP_AARP_ID = ap.AARP_ID
-		        AND ? BETWEEN e.EARP_INICIO_VIGENCIA AND COALESCE(NULLIF(e.EARP_FIM_VIGENCIA, ''), '`+fimAberto+`')
+		        AND ? BETWEEN substr(e.EARP_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(e.EARP_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		  )
 		ORDER BY length(ap.AARP_NCM_CD) DESC
 		LIMIT 1`, ncm, ncm, tributoID, data, data, ncm, data, data)
@@ -1173,26 +1173,26 @@ func (c *Catalogo) ConsultarAliquotaAdRemServico(ctx context.Context, nbs string
 		SELECT a.AARE_ID,
 		       CASE WHEN a.AARE_VALOR IS NULL THEN NULL ELSE CAST(a.AARE_VALOR AS TEXT) END,
 		       a.AARE_TBTO_ID, a.AARE_UNMD_ID, u.UNMD_SIGLA,
-		       a.AARE_INICIO_VIGENCIA, COALESCE(NULLIF(a.AARE_FIM_VIGENCIA, ''), '')
+		       substr(a.AARE_INICIO_VIGENCIA, 1, 10), COALESCE(NULLIF(substr(a.AARE_FIM_VIGENCIA, 1, 10), ''), '')
 		FROM ALIQUOTA_AD_REM_SERVICO asv
 		JOIN ALIQUOTA_AD_REM a ON a.AARE_ID = asv.AARS_AARE_ID
 		JOIN UNIDADE_MEDIDA u ON u.UNMD_ID = a.AARE_UNMD_ID
 		WHERE EXISTS (SELECT 1 FROM NBS n WHERE n.NBS_CD = ?)
 		  AND asv.AARS_NBS_CD = substr(?, 1, length(asv.AARS_NBS_CD))
 		  AND a.AARE_TBTO_ID = ?
-		  AND ? BETWEEN asv.AARS_INICIO_VIGENCIA AND COALESCE(NULLIF(asv.AARS_FIM_VIGENCIA, ''), '`+fimAberto+`')
-		  AND ? BETWEEN a.AARE_INICIO_VIGENCIA AND COALESCE(NULLIF(a.AARE_FIM_VIGENCIA, ''), '`+fimAberto+`')
+		  AND ? BETWEEN substr(asv.AARS_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(asv.AARS_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
+		  AND ? BETWEEN substr(a.AARE_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(a.AARE_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		  AND NOT EXISTS (
 		      SELECT 1 FROM EXCECAO_AD_REM_SERVICO e
 		      WHERE e.EARS_NBS_CD = substr(?, 1, length(e.EARS_NBS_CD))
 		        AND e.EARS_AARS_ID = asv.AARS_ID
-		        AND ? BETWEEN e.EARS_INICIO_VIGENCIA AND COALESCE(NULLIF(e.EARS_FIM_VIGENCIA, ''), '`+fimAberto+`')
+		        AND ? BETWEEN substr(e.EARS_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(e.EARS_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		  )
 		  AND NOT EXISTS (
 		      SELECT 1 FROM EXCECAO_AD_REM_SERVICO e
 		      WHERE e.EARS_NBS_CD = substr(asv.AARS_NBS_CD, 1, length(e.EARS_NBS_CD))
 		        AND e.EARS_AARS_ID = asv.AARS_ID
-		        AND ? BETWEEN e.EARS_INICIO_VIGENCIA AND COALESCE(NULLIF(e.EARS_FIM_VIGENCIA, ''), '`+fimAberto+`')
+		        AND ? BETWEEN substr(e.EARS_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(e.EARS_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		  )
 		ORDER BY length(asv.AARS_NBS_CD) DESC
 		LIMIT 1`, nbs, nbs, tributoID, data, data, nbs, data, data)

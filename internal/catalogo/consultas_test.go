@@ -92,6 +92,68 @@ func TestConsultasNCMENBS(t *testing.T) {
 	}
 }
 
+func TestVigenciasComHorarioSaoNormalizadas(t *testing.T) {
+	ctx := context.Background()
+	cat := catTeste(t)
+
+	// Alguns registros oficiais guardam a vigência como data-hora
+	// (ex.: 2026-02-01T00:00:00); o contrato do pacote é sempre AAAA-MM-DD e
+	// o limite inicial deve ser inclusivo no próprio dia.
+	casos := []struct {
+		codigo, data, inicio, fim string
+	}{
+		{"29309051", "2026-02-01", "2026-02-01", "9999-12-31"},
+		{"84515010", "2026-02-01", "2026-02-01", "9999-12-31"},
+		{"85181020", "2026-10-01", "2026-10-01", "9999-12-31"},
+	}
+	for _, caso := range casos {
+		ncm, err := cat.ConsultarNCM(ctx, caso.codigo, caso.data)
+		if err != nil {
+			t.Fatalf("ConsultarNCM(%s, %s): %v", caso.codigo, caso.data, err)
+		}
+		if ncm.Vigencia.Inicio != caso.inicio || ncm.Vigencia.Fim != caso.fim {
+			t.Fatalf("NCM %s vigência inesperada em %s: %+v", caso.codigo, caso.data, ncm.Vigencia)
+		}
+		existe, err := cat.ExisteNCM(ctx, caso.codigo, caso.data)
+		if err != nil || !existe {
+			t.Fatalf("ExisteNCM(%s, %s) = %v, err=%v", caso.codigo, caso.data, existe, err)
+		}
+	}
+
+	for _, data := range []string{"2026-02-01", "2026-10-01", "2027-01-15"} {
+		ncms, err := cat.ListarNCM(ctx, data)
+		if err != nil {
+			t.Fatalf("ListarNCM(%s): %v", data, err)
+		}
+		for _, ncm := range ncms {
+			for _, valor := range []string{ncm.Vigencia.Inicio, ncm.Vigencia.Fim} {
+				if valor == "" {
+					continue
+				}
+				if len(valor) != 10 || strings.ContainsAny(valor, "T ") {
+					t.Fatalf("NCM %s com vigência fora de AAAA-MM-DD em %s: %q",
+						ncm.Codigo, data, valor)
+				}
+			}
+		}
+	}
+
+	ncms, err := cat.ListarNCM(ctx, "2026-02-01")
+	if err != nil {
+		t.Fatalf("ListarNCM: %v", err)
+	}
+	achou := false
+	for _, ncm := range ncms {
+		if ncm.Codigo == "29309051" {
+			achou = true
+			break
+		}
+	}
+	if !achou {
+		t.Fatal("NCM 29309051 deveria estar vigente em 2026-02-01")
+	}
+}
+
 func TestAplicabilidadeNCMENBS(t *testing.T) {
 	ctx := context.Background()
 	cat := catTeste(t)

@@ -183,7 +183,7 @@ func (c *Catalogo) ListarMunicipios(ctx context.Context, siglaUF, data string) (
 	rows, err := c.db.QueryContext(ctx, `
 		SELECT m.MUNI_CD, m.MUNI_UF_CD, m.MUNI_NOME,
 		       substr(m.MUNI_INICIO_VIGENCIA, 1, 10),
-		       COALESCE(NULLIF(m.MUNI_FIM_VIGENCIA, ''), '')
+		       COALESCE(NULLIF(substr(m.MUNI_FIM_VIGENCIA, 1, 10), ''), '')
 		FROM MUNICIPIO m
 		JOIN UF u ON u.UF_CD = m.MUNI_UF_CD
 		WHERE upper(u.UF_SIGLA) = upper(?)
@@ -220,9 +220,9 @@ func (c *Catalogo) ListarTributos(ctx context.Context, data string) ([]Tributo, 
 	}
 	rows, err := c.db.QueryContext(ctx, `
 		SELECT TBTO_ID, TBTO_NOME, TBTO_SIGLA, TBTO_ENTE_FEDERATIVO,
-		       TBTO_INICIO_VIGENCIA, COALESCE(NULLIF(TBTO_FIM_VIGENCIA, ''), '')
+		       substr(TBTO_INICIO_VIGENCIA, 1, 10), COALESCE(NULLIF(substr(TBTO_FIM_VIGENCIA, 1, 10), ''), '')
 		FROM TRIBUTO
-		WHERE ? BETWEEN TBTO_INICIO_VIGENCIA AND COALESCE(NULLIF(TBTO_FIM_VIGENCIA, ''), '`+fimAberto+`')
+		WHERE ? BETWEEN substr(TBTO_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(TBTO_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		ORDER BY TBTO_SIGLA`, data)
 	if err != nil {
 		return nil, erroConsulta("listar tributos", err)
@@ -255,9 +255,9 @@ func (c *Catalogo) ListarTiposDFe(ctx context.Context, data string) ([]TipoDFe, 
 	rows, err := c.db.QueryContext(ctx, `
 		SELECT TPDF_ID, TPDF_SIGLA, TPDF_DESCRICAO, TPDF_GRDF_ID, TPDF_TIPO,
 		       TPDF_B_PERMITE_NCM_ZERO, TPDF_B_POSSUI_TRATAMENTO_CALCULADORA,
-		       TPDF_INICIO_VIGENCIA, COALESCE(NULLIF(TPDF_FIM_VIGENCIA, ''), '')
+		       substr(TPDF_INICIO_VIGENCIA, 1, 10), COALESCE(NULLIF(substr(TPDF_FIM_VIGENCIA, 1, 10), ''), '')
 		FROM TIPO_DFE
-		WHERE ? BETWEEN TPDF_INICIO_VIGENCIA AND COALESCE(NULLIF(TPDF_FIM_VIGENCIA, ''), '`+fimAberto+`')
+		WHERE ? BETWEEN substr(TPDF_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(TPDF_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		ORDER BY TPDF_SIGLA`, data)
 	if err != nil {
 		return nil, erroConsulta("listar tipos de DF-e", err)
@@ -293,9 +293,9 @@ func (c *Catalogo) ListarUnidadesMedida(ctx context.Context, data string) ([]Uni
 	}
 	rows, err := c.db.QueryContext(ctx, `
 		SELECT UNMD_ID, UNMD_SIGLA, UNMD_NOME, UNMD_DESCRICAO,
-		       UNMD_INICIO_VIGENCIA, COALESCE(NULLIF(UNMD_FIM_VIGENCIA, ''), '')
+		       substr(UNMD_INICIO_VIGENCIA, 1, 10), COALESCE(NULLIF(substr(UNMD_FIM_VIGENCIA, 1, 10), ''), '')
 		FROM UNIDADE_MEDIDA
-		WHERE ? BETWEEN UNMD_INICIO_VIGENCIA AND COALESCE(NULLIF(UNMD_FIM_VIGENCIA, ''), '`+fimAberto+`')
+		WHERE ? BETWEEN substr(UNMD_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(UNMD_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		ORDER BY UNMD_SIGLA`, data)
 	if err != nil {
 		return nil, erroConsulta("listar unidades de medida", err)
@@ -329,9 +329,9 @@ func (c *Catalogo) ListarIndicadoresOperacao(ctx context.Context, data string) (
 	rows, err := c.db.QueryContext(ctx, `
 		SELECT IOIC_ID, IOIC_CD, IOIC_LOCAL_INCIDENCIA, IOIC_TIPO_OPERACAO,
 		       IOIC_CD_LOCAL_INCIDENCIA, IOIC_CD_LOCAL_FORNECIMENTO_DFE,
-		       IOIC_INICIO_VIGENCIA, COALESCE(NULLIF(IOIC_FIM_VIGENCIA, ''), '')
+		       substr(IOIC_INICIO_VIGENCIA, 1, 10), COALESCE(NULLIF(substr(IOIC_FIM_VIGENCIA, 1, 10), ''), '')
 		FROM INDICADOR_OPERACAO_IBS_CBS
-		WHERE ? BETWEEN IOIC_INICIO_VIGENCIA AND COALESCE(NULLIF(IOIC_FIM_VIGENCIA, ''), '`+fimAberto+`')
+		WHERE ? BETWEEN substr(IOIC_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(IOIC_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		ORDER BY IOIC_CD`, data)
 	if err != nil {
 		return nil, erroConsulta("listar indicadores de operação", err)
@@ -368,9 +368,9 @@ func (c *Catalogo) ListarServicosLC116(ctx context.Context, data string) ([]Serv
 		return nil, err
 	}
 	rows, err := c.db.QueryContext(ctx, `
-		SELECT LSLC_CD, LSLC_DESCRICAO, LSLC_INICIO_VIGENCIA, COALESCE(NULLIF(LSLC_FIM_VIGENCIA, ''), '')
+		SELECT LSLC_CD, LSLC_DESCRICAO, substr(LSLC_INICIO_VIGENCIA, 1, 10), COALESCE(NULLIF(substr(LSLC_FIM_VIGENCIA, 1, 10), ''), '')
 		FROM LISTA_SERVICOS_LC_116
-		WHERE ? BETWEEN LSLC_INICIO_VIGENCIA AND COALESCE(NULLIF(LSLC_FIM_VIGENCIA, ''), '`+fimAberto+`')
+		WHERE ? BETWEEN substr(LSLC_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(LSLC_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		ORDER BY LSLC_CD`, data)
 	if err != nil {
 		return nil, erroConsulta("listar serviços da LC 116", err)
@@ -406,9 +406,9 @@ func (c *Catalogo) ListarAtividadesSimplesNacional(ctx context.Context, data str
 		       ATSN_ANEXO_COM_FATOR_R, ATSN_ROTULO, ATSN_ROTULO_CURTO, ATSN_CATIVSN,
 		       ATSN_IN_NAO_TRIBUTAVEL, ATSN_IN_ISS_NO_SIMPLES,
 		       ATSN_IN_ADMITE_BENEFICIO_MUNICIPAL,
-		       ATSN_INICIO_VIGENCIA, COALESCE(NULLIF(ATSN_FIM_VIGENCIA, ''), '')
+		       substr(ATSN_INICIO_VIGENCIA, 1, 10), COALESCE(NULLIF(substr(ATSN_FIM_VIGENCIA, 1, 10), ''), '')
 		FROM ATIVIDADE_SIMPLES_NACIONAL
-		WHERE ? BETWEEN ATSN_INICIO_VIGENCIA AND COALESCE(NULLIF(ATSN_FIM_VIGENCIA, ''), '`+fimAberto+`')
+		WHERE ? BETWEEN substr(ATSN_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(ATSN_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
 		ORDER BY ATSN_ORDEM, ATSN_ID`, data)
 	if err != nil {
 		return nil, erroConsulta("listar atividades do Simples Nacional", err)
@@ -457,9 +457,9 @@ func (c *Catalogo) ListarSituacoesTributarias(ctx context.Context, tributoID int
 		       s.SITR_IND_GIBSCBS, s.SITR_IND_GIBSCBSMONO, s.SITR_IND_GRED,
 		       s.SITR_IND_GDIF, s.SITR_IND_GTRANSFCRED, s.SITR_IND_GCREDPRESIBSZFM,
 		       s.SITR_IND_GAJUSTECOMPET,
-		       s.SITR_INICIO_VIGENCIA, COALESCE(NULLIF(s.SITR_FIM_VIGENCIA, ''), '')
+		       substr(s.SITR_INICIO_VIGENCIA, 1, 10), COALESCE(NULLIF(substr(s.SITR_FIM_VIGENCIA, 1, 10), ''), '')
 		FROM SITUACAO_TRIBUTARIA s
-		WHERE ? BETWEEN s.SITR_INICIO_VIGENCIA AND COALESCE(NULLIF(s.SITR_FIM_VIGENCIA, ''), '` + fimAberto + `')`
+		WHERE ? BETWEEN substr(s.SITR_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(s.SITR_FIM_VIGENCIA, 1, 10), ''), '` + fimAberto + `')`
 	args := []any{data}
 	if tributoID > 0 {
 		query += `
@@ -469,10 +469,10 @@ func (c *Catalogo) ListarSituacoesTributarias(ctx context.Context, tributoID int
 		      JOIN TRIBUTO tb ON tb.TBTO_ID = tst.TRST_TBTO_ID
 		      WHERE tst.TRST_SITR_ID = s.SITR_ID
 		        AND tb.TBTO_ID = ?
-		        AND ? BETWEEN tst.TRST_INICIO_VIGENCIA
-		                  AND COALESCE(NULLIF(tst.TRST_FIM_VIGENCIA, ''), '` + fimAberto + `')
-		        AND ? BETWEEN tb.TBTO_INICIO_VIGENCIA
-		                  AND COALESCE(NULLIF(tb.TBTO_FIM_VIGENCIA, ''), '` + fimAberto + `')
+		        AND ? BETWEEN substr(tst.TRST_INICIO_VIGENCIA, 1, 10)
+		                  AND COALESCE(NULLIF(substr(tst.TRST_FIM_VIGENCIA, 1, 10), ''), '` + fimAberto + `')
+		        AND ? BETWEEN substr(tb.TBTO_INICIO_VIGENCIA, 1, 10)
+		                  AND COALESCE(NULLIF(substr(tb.TBTO_FIM_VIGENCIA, 1, 10), ''), '` + fimAberto + `')
 		  )`
 		args = append(args, tributoID, data, data)
 	}
