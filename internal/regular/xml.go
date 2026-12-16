@@ -383,7 +383,47 @@ type xmlBPE struct {
 }
 
 type xmlBPeTotal struct {
-	IBSCBSTot *xmlIBSCBSTot `xml:"IBSCBSTot,omitempty"`
+	IBSCBSTot *xmlIBSCBSTotSimples `xml:"IBSCBSTot,omitempty"`
+}
+
+type xmlIBSCBSTotSimples struct {
+	VBCIBSCBS string            `xml:"vBCIBSCBS,omitempty"`
+	GIBS      *xmlIBSTotSimples `xml:"gIBS,omitempty"`
+	GCBS      *xmlCBSTotSimples `xml:"gCBS,omitempty"`
+}
+
+type xmlIBSTotSimples struct {
+	GIBSUF  *xmlIBSUFTot  `xml:"gIBSUF,omitempty"`
+	GIBSMun *xmlIBSMunTot `xml:"gIBSMun,omitempty"`
+	VIBS    string        `xml:"vIBS,omitempty"`
+}
+
+type xmlCBSTotSimples struct {
+	VDif     string `xml:"vDif,omitempty"`
+	VDevTrib string `xml:"vDevTrib,omitempty"`
+	VCBS     string `xml:"vCBS,omitempty"`
+}
+
+func totalXMLSimples(v *ValoresTotaisSaida) *xmlIBSCBSTotSimples {
+	if v == nil || v.TribCalc == nil || v.TribCalc.IBSCBSTot == nil {
+		return nil
+	}
+	it := v.TribCalc.IBSCBSTot
+	x := &xmlIBSCBSTotSimples{VBCIBSCBS: textoPtrXML(it.VBCIBSCBS)}
+	if it.GIBS != nil {
+		g := it.GIBS
+		x.GIBS = &xmlIBSTotSimples{VIBS: g.VIBS}
+		if g.GIBSUF != nil {
+			x.GIBS.GIBSUF = &xmlIBSUFTot{VDif: g.GIBSUF.VDif, VDevTrib: g.GIBSUF.VDevTrib, VIBSUF: g.GIBSUF.VIBSUF}
+		}
+		if g.GIBSMun != nil {
+			x.GIBS.GIBSMun = &xmlIBSMunTot{VDif: g.GIBSMun.VDif, VDevTrib: g.GIBSMun.VDevTrib, VIBSMun: g.GIBSMun.VIBSMun}
+		}
+	}
+	if it.GCBS != nil {
+		x.GCBS = &xmlCBSTotSimples{VDif: it.GCBS.VDif, VDevTrib: it.GCBS.VDevTrib, VCBS: it.GCBS.VCBS}
+	}
+	return x
 }
 
 type xmlDetBPeTM struct {
@@ -632,10 +672,7 @@ func gerarXMLDocumento(roc ROCSaida, mnemonico string) (string, error) {
 			ibs = iBSXML(roc.Objetos[0].TribCalc.IBSCBS)
 		}
 		nViagem = strconv.Itoa(roc.Objetos[0].NObj)
-		total := &xmlBPeTotal{}
-		if t := totalXML(roc.Total); t != nil {
-			total.IBSCBSTot = t.IBSCBSTot
-		}
+		total := &xmlBPeTotal{IBSCBSTot: totalXMLSimples(roc.Total)}
 		corpo = xmlBPE{
 			XMLNS: "http://www.portalfiscal.inf.br/bpe", Ide: ide,
 			DetBPeTM: &xmlDetBPeTM{Det: []xmlDetBPeTMItem{{NViagem: nViagem, Imp: &xmlImp{IBSCBS: ibs}}}},
@@ -656,18 +693,15 @@ func gerarXMLDocumento(roc ROCSaida, mnemonico string) (string, error) {
 				DetItem: xmlNF3EDetItemDet{Imposto: xmlImposto{IBSCBS: ibs}},
 			})
 		}
-		total := &xmlBPeTotal{}
-		if t := totalXML(roc.Total); t != nil {
-			total.IBSCBSTot = t.IBSCBSTot
-		}
+		total := &xmlBPeTotal{IBSCBSTot: totalXMLSimples(roc.Total)}
 		corpo = xmlNF3E{XMLNS: "http://www.portalfiscal.inf.br/nf3e", Ide: ide,
 			NFdet: &xmlNF3EDet{Det: dets}, Total: total}
 	default:
 		return "", erroCampoInvalido("Tipo de documento não suportado: " + mnemonico)
 	}
-	dados, err := xml.MarshalIndent(corpo, "", "  ")
+	dados, err := xml.MarshalIndent(corpo, "", "    ")
 	if err != nil {
 		return "", erroInterno("falha ao gerar XML")
 	}
-	return xml.Header + string(dados), nil
+	return "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n" + string(dados) + "\n", nil
 }

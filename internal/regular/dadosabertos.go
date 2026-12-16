@@ -230,7 +230,7 @@ func (s *Servico) abertosMunicipios(ctx context.Context, req regime.Requisicao) 
 	if sigla == "" {
 		return regime.Resultado{}, erroCampoInvalido("Parâmetro obrigatório: siglaUf")
 	}
-	municipios, err := s.Catalogo.ListarMunicipios(ctx, sigla, "9999-12-31")
+	municipios, err := s.Catalogo.ListarMunicipiosAbertos(ctx, sigla)
 	if err != nil {
 		return regime.Resultado{}, erroInterno("falha ao listar municípios")
 	}
@@ -684,7 +684,11 @@ func (s *Servico) abertosGruposDFe(ctx context.Context, req regime.Requisicao) (
 
 func (s *Servico) abertosVersao() (regime.Resultado, error) {
 	info := s.Catalogo.Info()
-	descricaoApp := "Calculadora RTC (Go)"
+	descricaoApp := versao.Version
+	versaoApp := descricaoApp
+	if i := strings.Index(descricaoApp, "-SNAPSHOT-"); i >= 0 && i+len("-SNAPSHOT-") < len(descricaoApp) {
+		versaoApp = descricaoApp[i+1:]
+	}
 	data := info.Data
 	if len(data) >= 10 {
 		data = data[:10]
@@ -694,7 +698,7 @@ func (s *Servico) abertosVersao() (regime.Resultado, error) {
 		ambiente = "online"
 	}
 	return resultadoJSON(http.StatusOK, versaoAberto{
-		VersaoApp:          versao.Version,
+		VersaoApp:          versaoApp,
 		DescricaoVersaoApp: descricaoApp,
 		VersaoDB:           info.Versao,
 		DescricaoVersaoDB:  info.Descricao,
@@ -860,12 +864,19 @@ func (s *Servico) abertosValidarNBS(ctx context.Context, req regime.Requisicao) 
 	if err != nil {
 		return regime.Resultado{}, novoErro("REG-005", "cClassTrib", fmt.Sprintf("A classificação tributária %s não foi localizada na base vigente para a data.", codigo))
 	}
-	valido, err := s.Catalogo.NBSAplicavel(ctx, nbs, cl.ID, data)
+	temAnexo, err := s.Catalogo.TemAnexoNBS(ctx, cl.ID, data)
 	if err != nil {
-		if strings.Contains(err.Error(), catalogo.ErrEntradaInvalida.Error()) {
-			return regime.Resultado{}, erroCampoInvalido("O campo NBS deve conter somente dígitos.")
-		}
 		return regime.Resultado{}, erroInterno("falha ao validar NBS aplicável")
+	}
+	valido := true
+	if temAnexo {
+		valido, err = s.Catalogo.NBSAplicavel(ctx, nbs, cl.ID, data)
+		if err != nil {
+			if strings.Contains(err.Error(), catalogo.ErrEntradaInvalida.Error()) {
+				return regime.Resultado{}, erroCampoInvalido("O campo NBS deve conter somente dígitos.")
+			}
+			return regime.Resultado{}, erroInterno("falha ao validar NBS aplicável")
+		}
 	}
 	return resultadoJSON(http.StatusOK, aplicavelAberto{CClassTrib: codigo, NBS: nbs, DataOcorrenciaFatoGerador: data, Valido: valido})
 }
@@ -890,12 +901,19 @@ func (s *Servico) abertosValidarNCM(ctx context.Context, req regime.Requisicao) 
 	if err != nil {
 		return regime.Resultado{}, novoErro("REG-005", "cClassTrib", fmt.Sprintf("A classificação tributária %s não foi localizada na base vigente para a data.", codigo))
 	}
-	valido, err := s.Catalogo.NCMAplicavel(ctx, ncm, cl.ID, data)
+	temAnexo, err := s.Catalogo.TemAnexoNCM(ctx, cl.ID, data)
 	if err != nil {
-		if strings.Contains(err.Error(), catalogo.ErrEntradaInvalida.Error()) {
-			return regime.Resultado{}, erroCampoInvalido("O campo NCM deve conter somente dígitos.")
-		}
 		return regime.Resultado{}, erroInterno("falha ao validar NCM aplicável")
+	}
+	valido := true
+	if temAnexo {
+		valido, err = s.Catalogo.NCMAplicavel(ctx, ncm, cl.ID, data)
+		if err != nil {
+			if strings.Contains(err.Error(), catalogo.ErrEntradaInvalida.Error()) {
+				return regime.Resultado{}, erroCampoInvalido("O campo NCM deve conter somente dígitos.")
+			}
+			return regime.Resultado{}, erroInterno("falha ao validar NCM aplicável")
+		}
 	}
 	return resultadoJSON(http.StatusOK, aplicavelAberto{CClassTrib: codigo, NCM: ncm, DataOcorrenciaFatoGerador: data, Valido: valido})
 }

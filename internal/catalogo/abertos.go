@@ -33,13 +33,24 @@ type ClassificacaoAberta struct {
 	IndicaApropriacaoCreditoAdqIBS   bool                         `json:"indicaApropriacaoCreditoAdquirenteIbs"`
 	IndicaCreditoPresumidoFornecedor bool                         `json:"indicaCreditoPresumidoFornecedor"`
 	IndicaCreditoPresumidoAdquirente bool                         `json:"indicaCreditoPresumidoAdquirente"`
-	CreditoOperacaoAntecedente       *string                      `json:"creditoOperacaoAntecedente"`
-	PercentualReducaoCBS             *string                      `json:"percentualReducaoCbs"`
-	PercentualReducaoIBSUF           *string                      `json:"percentualReducaoIbsUf"`
-	PercentualReducaoIBSMun          *string                      `json:"percentualReducaoIbsMun"`
+	CreditoOperacaoAntecedente       *string                      `json:"creditoOperacaoAntecedente,omitempty"`
+	PercentualReducaoCBS             *NumeroAberto                `json:"percentualReducaoCbs,omitempty"`
+	PercentualReducaoIBSUF           *NumeroAberto                `json:"percentualReducaoIbsUf,omitempty"`
+	PercentualReducaoIBSMun          *NumeroAberto                `json:"percentualReducaoIbsMun,omitempty"`
 	TipoReceitaBrutaSimplesNacional  *int                         `json:"tipoReceitaBrutaSimplesNacional,omitempty"`
 	TiposDFeClassificacao            []TipoDFeClassificacaoAberta `json:"tiposDfeClassificacao"`
-	DataAtualizacao                  *string                      `json:"dataAtualizacao"`
+	DataAtualizacao                  *string                      `json:"dataAtualizacao,omitempty"`
+}
+
+// NumeroAberto publica um decimal do catálogo como número JSON.
+type NumeroAberto string
+
+func (n NumeroAberto) MarshalJSON() ([]byte, error) {
+	v := strings.TrimSpace(string(n))
+	if v == "" {
+		return []byte("null"), nil
+	}
+	return []byte(v), nil
 }
 
 // FiltroClassificacaoAberta restringe a listagem de classificações públicas.
@@ -59,51 +70,8 @@ func normalizarSiglaDFe(sigla string) string {
 	return replacer.Replace(sigla)
 }
 
-func siglasDFeCompativel(tipo string) []string {
-	switch normalizarSiglaDFe(tipo) {
-	case "NFE":
-		return []string{"NFE"}
-	case "NFCE":
-		return []string{"NFCE"}
-	case "CTE":
-		return []string{"CTE"}
-	case "CTEOS":
-		return []string{"CTEOS"}
-	case "CTESIMPLIFICADO":
-		return []string{"CTESIMPLIFICADO"}
-	case "BPE":
-		return []string{"BPE"}
-	case "BPETA":
-		return []string{"BPETA"}
-	case "BPETM":
-		return []string{"BPETM"}
-	case "NF3E":
-		return []string{"NF3E"}
-	case "NFSE":
-		return []string{"NFSE"}
-	case "NFSEVIA":
-		return []string{"NFSEVIA"}
-	case "NFCOM":
-		return []string{"NFCOM"}
-	case "DERE":
-		return []string{"DERE"}
-	case "DIR":
-		return []string{"DIR"}
-	case "DUIMP":
-		return []string{"DUIMP"}
-	case "NFAG":
-		return []string{"NFAG"}
-	case "NFGAS":
-		return []string{"NFGAS"}
-	case "NFEABI":
-		return []string{"NFEABI"}
-	default:
-		return nil
-	}
-}
-
-// ListarClassificacoesAbertas lista as classificações tributárias vigentes na
-// data, com os filtros opcionais do chamador.
+// ListarClassificacoesAbertas lista as classificações tributárias públicas
+// vigentes na data, reproduzindo as consultas e os formatos do serviço Java.
 func (c *Catalogo) ListarClassificacoesAbertas(ctx context.Context, data string, filtro FiltroClassificacaoAberta) ([]ClassificacaoAberta, error) {
 	if err := c.validarPronto(); err != nil {
 		return nil, err
@@ -111,131 +79,58 @@ func (c *Catalogo) ListarClassificacoesAbertas(ctx context.Context, data string,
 	if err := validarData(data); err != nil {
 		return nil, err
 	}
-
-	query := `
-		SELECT ct.CLTR_ID, ct.CLTR_CD, ct.CLTR_DESCRICAO, ct.CLTR_TIPO_ALIQUOTA,
-		       COALESCE(ct.CLTR_NOMENCLATURA, ''), tt.TRTR_DESCRICAO,
-		       tt.TRTR_IN_INCOMPATIVEL_COM_SUSPENSAO, tt.TRTR_IN_EXIGE_GRUPO_DESONERACAO,
-		       st.SITR_IND_GRED,
-		       COALESCE(ct.CLTR_IN_APROPRIACAO_CREDITOS_ADQUIRENTES_CBS, 0),
-		       COALESCE(ct.CLTR_IN_APROPRIACAO_CREDITOS_ADQUIRENTES_IBS, 0),
-		       COALESCE(ct.CLTR_IN_CREDITO_PRESUMIDO_FORNECEDOR, 0),
-		       COALESCE(ct.CLTR_IN_CREDITO_PRESUMIDO_ADQUIRENTE, 0),
-		       ct.CLTR_CREDITO_OPERACAO_ANTECEDENTE,
-		       (SELECT CAST(p.PERE_VALOR AS TEXT) FROM PERCENTUAL_REDUCAO p
-		        WHERE p.PERE_CLTR_ID = ct.CLTR_ID AND p.PERE_TBTO_ID = 2
-		          AND ? BETWEEN substr(p.PERE_INICIO_VIGENCIA,1,10) AND COALESCE(NULLIF(substr(p.PERE_FIM_VIGENCIA,1,10),''), '` + fimAberto + `')
-		        ORDER BY p.PERE_ID DESC LIMIT 1),
-		       (SELECT CAST(p.PERE_VALOR AS TEXT) FROM PERCENTUAL_REDUCAO p
-		        WHERE p.PERE_CLTR_ID = ct.CLTR_ID AND p.PERE_TBTO_ID = 3
-		          AND ? BETWEEN substr(p.PERE_INICIO_VIGENCIA,1,10) AND COALESCE(NULLIF(substr(p.PERE_FIM_VIGENCIA,1,10),''), '` + fimAberto + `')
-		        ORDER BY p.PERE_ID DESC LIMIT 1),
-		       (SELECT CAST(p.PERE_VALOR AS TEXT) FROM PERCENTUAL_REDUCAO p
-		        WHERE p.PERE_CLTR_ID = ct.CLTR_ID AND p.PERE_TBTO_ID = 4
-		          AND ? BETWEEN substr(p.PERE_INICIO_VIGENCIA,1,10) AND COALESCE(NULLIF(substr(p.PERE_FIM_VIGENCIA,1,10),''), '` + fimAberto + `')
-		        ORDER BY p.PERE_ID DESC LIMIT 1),
-		       ct.CLTR_DATA_ATUALIZACAO, ct.CLTR_TPRBSN
-		FROM TRATAMENTO_CLASSIFICACAO tc
-		JOIN CLASSIFICACAO_TRIBUTARIA ct ON tc.TRCL_CLTR_ID = ct.CLTR_ID
-		JOIN SITUACAO_TRIBUTARIA st ON st.SITR_ID = ct.CLTR_SITR_ID
-		JOIN TRATAMENTO_TRIBUTARIO tt ON tt.TRTR_ID = tc.TRCL_TRTR_ID
-		WHERE ? BETWEEN substr(tc.TRCL_INICIO_VIGENCIA,1,10) AND COALESCE(NULLIF(substr(tc.TRCL_FIM_VIGENCIA,1,10),''), '` + fimAberto + `')
-		  AND ? BETWEEN substr(ct.CLTR_INICIO_VIGENCIA,1,10) AND COALESCE(NULLIF(substr(ct.CLTR_FIM_VIGENCIA,1,10),''), '` + fimAberto + `')
-		  AND ? BETWEEN substr(tt.TRTR_INICIO_VIGENCIA,1,10) AND COALESCE(NULLIF(substr(tt.TRTR_FIM_VIGENCIA,1,10),''), '` + fimAberto + `')
-		  AND ? BETWEEN substr(st.SITR_INICIO_VIGENCIA,1,10) AND COALESCE(NULLIF(substr(st.SITR_FIM_VIGENCIA,1,10),''), '` + fimAberto + `')
-	`
-	args := []any{data, data, data, data, data, data, data}
-	tributoID := int64(0)
-	switch strings.ToUpper(strings.TrimSpace(filtro.TributoSigla)) {
-	case "IS":
-		tributoID = 1
-	case "CBS", "IBSUF", "IBSMUN", "CBS e IBS", "CBSE IBS", "CBS E IBS":
-		tributoID = 2
+	var (
+		itens []ClassificacaoAberta
+		err   error
+	)
+	switch {
+	case filtro.SituacaoID > 0:
+		itens, err = c.listarClassificacoesPorSituacaoAberta(ctx, filtro.SituacaoID, data)
+	case strings.TrimSpace(filtro.CST) != "":
+		itens, err = c.listarClassificacoesPorCSTAberta(ctx, data, strings.TrimSpace(filtro.CST), siglasTributoAberto(filtro.TributoSigla))
+	case ehTributoISAberto(filtro.TributoSigla):
+		itens, err = c.listarClassificacoesISAbertas(ctx, data)
+	default:
+		itens, err = c.listarClassificacoesCbsIbsAbertas(ctx, data)
 	}
-	if tributoID > 0 {
-		query += ` AND EXISTS (
-			SELECT 1 FROM TRIBUTO_SITUACAO_TRIBUTARIA tst
-			WHERE tst.TRST_SITR_ID = st.SITR_ID AND tst.TRST_TBTO_ID = ?
-			  AND ? BETWEEN substr(tst.TRST_INICIO_VIGENCIA,1,10) AND COALESCE(NULLIF(substr(tst.TRST_FIM_VIGENCIA,1,10),''), '` + fimAberto + `')
-		)`
-		args = append(args, tributoID, data)
-	}
-	if filtro.Codigo != "" {
-		query += ` AND ct.CLTR_CD = ?`
-		args = append(args, strings.TrimSpace(filtro.Codigo))
-	}
-	if filtro.CST != "" {
-		query += ` AND st.SITR_CD = ?`
-		args = append(args, strings.TrimSpace(filtro.CST))
-	}
-	if filtro.SituacaoID > 0 {
-		query += ` AND ct.CLTR_SITR_ID = ?`
-		args = append(args, filtro.SituacaoID)
-	}
-	query += ` ORDER BY ct.CLTR_CD`
-
-	rows, err := c.db.QueryContext(ctx, query, args...)
-	if err != nil {
-		return nil, erroConsulta("listar classificações abertas", err)
-	}
-	defer rows.Close()
-
-	tiposPorCltr, err := c.tiposDFePorClassificacao(ctx, data)
 	if err != nil {
 		return nil, err
 	}
-
-	saida := make([]ClassificacaoAberta, 0)
-	for rows.Next() {
-		var a ClassificacaoAberta
-		var incompat, exige, gred, apCBS, apIBS, cpForn, cpAdq, tprbsn int
-		var credito, percCBS, percUF, percMun, dataAtualiz sql.NullString
-		if err := rows.Scan(&a.ID, &a.Codigo, &a.Descricao, &a.TipoAliquota,
-			&a.Nomenclatura, &a.DescricaoTratamentoTributario,
-			&incompat, &exige, &gred, &apCBS, &apIBS, &cpForn, &cpAdq,
-			&credito, &percCBS, &percUF, &percMun, &dataAtualiz, &tprbsn); err != nil {
-			return nil, erroConsulta("ler classificação aberta", err)
+	if filtro.Codigo != "" {
+		codigo := strings.TrimSpace(filtro.Codigo)
+		filtrados := make([]ClassificacaoAberta, 0, 1)
+		for _, a := range itens {
+			if a.Codigo == codigo {
+				filtrados = append(filtrados, a)
+			}
 		}
-		a.IncompativelComSuspensao = incompat != 0
-		a.ExigeGrupoDesoneracao = exige != 0
-		a.PossuiPercentualReducao = gred != 0
-		a.IndicaApropriacaoCreditoAdqCBS = apCBS != 0
-		a.IndicaApropriacaoCreditoAdqIBS = apIBS != 0
-		a.IndicaCreditoPresumidoFornecedor = cpForn != 0
-		a.IndicaCreditoPresumidoAdquirente = cpAdq != 0
-		a.CreditoOperacaoAntecedente = textoPtr(credito)
-		a.PercentualReducaoCBS = textoPtr(percCBS)
-		a.PercentualReducaoIBSUF = textoPtr(percUF)
-		a.PercentualReducaoIBSMun = textoPtr(percMun)
-		a.DataAtualizacao = dataAtualizPtr(dataAtualiz)
-		if tprbsn != 0 {
-			v := tprbsn
-			a.TipoReceitaBrutaSimplesNacional = &v
-		}
-		a.TiposDFeClassificacao = tiposPorCltr[a.ID]
-		if a.TiposDFeClassificacao == nil {
-			a.TiposDFeClassificacao = []TipoDFeClassificacaoAberta{}
-		}
-		saida = append(saida, a)
+		itens = filtrados
 	}
-	if err := rows.Err(); err != nil {
-		return nil, erroConsulta("percorrer classificações abertas", err)
-	}
-
 	if filtro.Fornecedor > 0 || filtro.Adquirente > 0 || strings.TrimSpace(filtro.SiglaDFe) != "" {
 		permitidos, err := c.codigosClassificacoesPorAtores(ctx, data, filtro.Fornecedor, filtro.Adquirente, filtro.SiglaDFe)
 		if err != nil {
 			return nil, err
 		}
-		filtradas := make([]ClassificacaoAberta, 0, len(saida))
-		for _, a := range saida {
+		filtradas := make([]ClassificacaoAberta, 0, len(itens))
+		for _, a := range itens {
 			if permitidos[a.Codigo] {
 				filtradas = append(filtradas, a)
 			}
 		}
 		return filtradas, nil
 	}
-	return saida, nil
+	return itens, nil
+}
+
+func ehTributoISAberto(sigla string) bool {
+	return strings.EqualFold(strings.TrimSpace(sigla), "IS")
+}
+
+func siglasTributoAberto(sigla string) []string {
+	if ehTributoISAberto(sigla) {
+		return []string{"IS"}
+	}
+	return []string{"CBS", "IBSUF", "IBSMun"}
 }
 
 func dataAtualizPtr(v sql.NullString) *string {
@@ -255,8 +150,7 @@ func (c *Catalogo) tiposDFePorClassificacao(ctx context.Context, data string) (m
 		FROM TIPO_DFE_CLASSIFICACAO tdcl
 		JOIN TIPO_DFE td ON td.TPDF_ID = tdcl.TDCL_TPDF_ID
 		WHERE ? BETWEEN substr(tdcl.TDCL_INICIO_VIGENCIA,1,10) AND COALESCE(NULLIF(substr(tdcl.TDCL_FIM_VIGENCIA,1,10),''), '`+fimAberto+`')
-		  AND ? BETWEEN substr(td.TPDF_INICIO_VIGENCIA,1,10) AND COALESCE(NULLIF(substr(td.TPDF_FIM_VIGENCIA,1,10),''), '`+fimAberto+`')
-		ORDER BY td.TPDF_ID`, data, data)
+		ORDER BY tdcl.TDCL_ID`, data)
 	if err != nil {
 		return nil, erroConsulta("listar tipos de DF-e da classificação", err)
 	}
@@ -333,7 +227,7 @@ func (c *Catalogo) ListarClassificacoesVinculadasPorNBS(ctx context.Context, nbs
 		return nil, err
 	}
 	rows, err := c.db.QueryContext(ctx, `
-		SELECT DISTINCT ct.CLTR_CD
+		SELECT ct.CLTR_CD
 		FROM NBS_APLICAVEL n
 		JOIN CLASSIFICACAO_TRIBUTARIA ct ON ct.CLTR_ID = n.NBSA_CLTR_ID
 		LEFT JOIN EXCECAO_NBS_APLICAVEL e ON e.ENBS_NBSA_ID = n.NBSA_ID
@@ -341,8 +235,7 @@ func (c *Catalogo) ListarClassificacoesVinculadasPorNBS(ctx context.Context, nbs
 		WHERE n.NBSA_NBS_CD = ?
 		  AND ? BETWEEN substr(n.NBSA_INICIO_VIGENCIA,1,10) AND COALESCE(NULLIF(substr(n.NBSA_FIM_VIGENCIA,1,10),''), '`+fimAberto+`')
 		  AND ? BETWEEN substr(ct.CLTR_INICIO_VIGENCIA,1,10) AND COALESCE(NULLIF(substr(ct.CLTR_FIM_VIGENCIA,1,10),''), '`+fimAberto+`')
-		  AND e.ENBS_ID IS NULL
-		ORDER BY ct.CLTR_CD`, data, nbs, data, data)
+		  AND e.ENBS_ID IS NULL`, data, nbs, data, data)
 	if err != nil {
 		return nil, erroConsulta("listar classificações vinculadas à NBS", err)
 	}
@@ -378,8 +271,7 @@ func (c *Catalogo) ListarClassificacoesServicoSemVinculoNBS(ctx context.Context,
 		  AND ct.CLTR_ID NOT IN (
 		      SELECT n.NBSA_CLTR_ID FROM NBS_APLICAVEL n
 		      WHERE ? BETWEEN substr(n.NBSA_INICIO_VIGENCIA,1,10) AND COALESCE(NULLIF(substr(n.NBSA_FIM_VIGENCIA,1,10),''), '`+fimAberto+`')
-		  )
-		ORDER BY ct.CLTR_CD`, data, data)
+		  )`, data, data)
 	if err != nil {
 		return nil, erroConsulta("listar classificações de serviço sem NBS", err)
 	}
@@ -415,14 +307,16 @@ func (c *Catalogo) ListarNBSAplicaveisClassificacao(ctx context.Context, classif
 		       substr(nbs.NBS_INICIO_VIGENCIA,1,10), COALESCE(NULLIF(substr(nbs.NBS_FIM_VIGENCIA,1,10),''), '')
 		FROM NBS_APLICAVEL n
 		JOIN NBS nbs ON nbs.NBS_CD = n.NBSA_NBS_CD
+		JOIN CLASSIFICACAO_TRIBUTARIA ct ON ct.CLTR_ID = n.NBSA_CLTR_ID
 		LEFT JOIN EXCECAO_NBS_APLICAVEL e ON e.ENBS_NBSA_ID = n.NBSA_ID
 		  AND ? BETWEEN substr(e.ENBS_INICIO_VIGENCIA,1,10) AND COALESCE(NULLIF(substr(e.ENBS_FIM_VIGENCIA,1,10),''), '`+fimAberto+`')
 		WHERE n.NBSA_CLTR_ID = ?
 		  AND ? BETWEEN substr(n.NBSA_INICIO_VIGENCIA,1,10) AND COALESCE(NULLIF(substr(n.NBSA_FIM_VIGENCIA,1,10),''), '`+fimAberto+`')
 		  AND ? BETWEEN substr(nbs.NBS_INICIO_VIGENCIA,1,10) AND COALESCE(NULLIF(substr(nbs.NBS_FIM_VIGENCIA,1,10),''), '`+fimAberto+`')
+		  AND ? BETWEEN substr(ct.CLTR_INICIO_VIGENCIA,1,10) AND COALESCE(NULLIF(substr(ct.CLTR_FIM_VIGENCIA,1,10),''), '`+fimAberto+`')
 		  AND e.ENBS_ID IS NULL
 		  AND length(nbs.NBS_CD) = 9
-		ORDER BY nbs.NBS_CD`, data, classificacaoID, data, data)
+		ORDER BY nbs.NBS_CD`, data, classificacaoID, data, data, data)
 	if err != nil {
 		return nil, erroConsulta("listar NBS aplicáveis à classificação", err)
 	}
@@ -446,14 +340,25 @@ func (c *Catalogo) ListarNBSAplicaveisClassificacao(ctx context.Context, classif
 // ConsultarClassificacaoAbertaPorCodigo devolve uma classificação pública pelo
 // código e tributo (1 IS, 2 CBS/IBS), ou ErrNaoEncontrado.
 func (c *Catalogo) ConsultarClassificacaoAbertaPorCodigo(ctx context.Context, codigo string, tributoID int64, data string) (ClassificacaoAberta, error) {
-	filtro := FiltroClassificacaoAberta{Codigo: strings.TrimSpace(codigo)}
-	switch tributoID {
-	case 1:
-		filtro.TributoSigla = "IS"
-	case 2:
-		filtro.TributoSigla = "CBS"
+	if err := c.validarPronto(); err != nil {
+		return ClassificacaoAberta{}, err
 	}
-	itens, err := c.ListarClassificacoesAbertas(ctx, data, filtro)
+	if err := validarData(data); err != nil {
+		return ClassificacaoAberta{}, err
+	}
+	codigo = strings.TrimSpace(codigo)
+	if codigo == "" {
+		return ClassificacaoAberta{}, fmt.Errorf("%w: código da classificação é obrigatório", ErrEntradaInvalida)
+	}
+	var (
+		itens []ClassificacaoAberta
+		err   error
+	)
+	if tributoID == 1 {
+		itens, err = c.listarClassificacoesISAbertasPorCodigo(ctx, data, codigo)
+	} else {
+		itens, err = c.listarClassificacoesCbsIbsAbertasPorCodigo(ctx, data, codigo)
+	}
 	if err != nil {
 		return ClassificacaoAberta{}, err
 	}
@@ -548,57 +453,7 @@ func (c *Catalogo) ListarSituacoesComClassificacoes(ctx context.Context, data st
 	if tributoID <= 0 {
 		return nil, fmt.Errorf("%w: tributo id deve ser positivo", ErrEntradaInvalida)
 	}
-	query := `
-		SELECT DISTINCT st.SITR_ID, st.SITR_CD, st.SITR_DESCRICAO, ct.CLTR_CD, ct.CLTR_DESCRICAO
-		FROM CLASSIFICACAO_TRIBUTARIA ct
-		JOIN SITUACAO_TRIBUTARIA st ON st.SITR_ID = ct.CLTR_SITR_ID
-		JOIN TRIBUTO_SITUACAO_TRIBUTARIA tst ON tst.TRST_SITR_ID = st.SITR_ID AND tst.TRST_TBTO_ID = ?
-		  AND ? BETWEEN substr(tst.TRST_INICIO_VIGENCIA,1,10) AND COALESCE(NULLIF(substr(tst.TRST_FIM_VIGENCIA,1,10),''), '` + fimAberto + `')
-		WHERE ? BETWEEN substr(ct.CLTR_INICIO_VIGENCIA,1,10) AND COALESCE(NULLIF(substr(ct.CLTR_FIM_VIGENCIA,1,10),''), '` + fimAberto + `')
-		  AND ? BETWEEN substr(st.SITR_INICIO_VIGENCIA,1,10) AND COALESCE(NULLIF(substr(st.SITR_FIM_VIGENCIA,1,10),''), '` + fimAberto + `')
-	`
-	args := []any{tributoID, data, data, data}
-	if strings.TrimSpace(siglaDfe) != "" && tributoID == 2 {
-		query += ` AND EXISTS (
-			SELECT 1 FROM TIPO_DFE_CLASSIFICACAO tdcl JOIN TIPO_DFE td ON td.TPDF_ID = tdcl.TDCL_TPDF_ID
-			WHERE tdcl.TDCL_CLTR_ID = ct.CLTR_ID
-			  AND UPPER(REPLACE(REPLACE(REPLACE(td.TPDF_SIGLA,' ',''),'-',''),'_','')) = ?
-			  AND ? BETWEEN substr(tdcl.TDCL_INICIO_VIGENCIA,1,10) AND COALESCE(NULLIF(substr(tdcl.TDCL_FIM_VIGENCIA,1,10),''), '` + fimAberto + `')
-		)`
-		args = append(args, normalizarSiglaDFe(siglaDfe), data)
-	}
-	query += ` ORDER BY st.SITR_CD, ct.CLTR_CD`
-	rows, err := c.db.QueryContext(ctx, query, args...)
-	if err != nil {
-		return nil, erroConsulta("listar situações com classificações", err)
-	}
-	defer rows.Close()
-	porCodigo := map[string]*SituacaoAninhadaAberta{}
-	ordem := make([]string, 0)
-	for rows.Next() {
-		var id int64
-		var cst, descCST, codCl, descCl string
-		if err := rows.Scan(&id, &cst, &descCST, &codCl, &descCl); err != nil {
-			return nil, erroConsulta("ler situação com classificação", err)
-		}
-		s, ok := porCodigo[cst]
-		if !ok {
-			s = &SituacaoAninhadaAberta{ID: id, Codigo: cst, Descricao: descCST,
-				ClassificacoesTributarias: []ClassificacaoResumidaAberta{}}
-			porCodigo[cst] = s
-			ordem = append(ordem, cst)
-		}
-		s.ClassificacoesTributarias = append(s.ClassificacoesTributarias,
-			ClassificacaoResumidaAberta{Codigo: codCl, Descricao: descCl})
-	}
-	if err := rows.Err(); err != nil {
-		return nil, erroConsulta("percorrer situações com classificações", err)
-	}
-	out := make([]SituacaoAninhadaAberta, 0, len(ordem))
-	for _, cst := range ordem {
-		out = append(out, *porCodigo[cst])
-	}
-	return out, nil
+	return c.listarSituacoesComClassificacoesAbertas(ctx, data, tributoID, siglaDfe)
 }
 
 // ValidadeDFeClassificacaoAberta descreve se a classificação é válida para o

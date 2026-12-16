@@ -1,12 +1,15 @@
 package regular
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"math/big"
 	"os"
 	"strings"
 	"testing"
 
+	"github.com/leo-gargitter/calculadora-rtc/internal/plataforma/versao"
 	"github.com/leo-gargitter/calculadora-rtc/internal/regime"
 )
 
@@ -278,4 +281,132 @@ func TestXmlListasGeracaoEValidacao(t *testing.T) {
 	if _, err := executarM9(t, "gerarXml", []byte(`{}`), map[string]string{"tipo": "nfse"}); err == nil {
 		t.Fatal("NFSe não é suportada para geração")
 	}
+}
+
+type casoDiferencialM9 struct {
+	Nome         string            `json:"nome"`
+	Metodo       string            `json:"metodo"`
+	Caminho      string            `json:"caminho"`
+	Operacao     string            `json:"operacao"`
+	Parametros   map[string]string `json:"parametros"`
+	Corpo        json.RawMessage   `json:"corpo"`
+	CorpoTexto   string            `json:"corpoTexto"`
+	Status       int               `json:"status"`
+	TipoConteudo string            `json:"tipoConteudo"`
+	Resposta     json.RawMessage   `json:"resposta"`
+	RespostaXML  string            `json:"respostaXml"`
+}
+
+// TestDiferencialM9CuradoGoXJava compara as respostas do serviço regular com
+// respostas gravadas do oráculo Java para todos os endpoints do M9.
+func TestDiferencialM9CuradoGoXJava(t *testing.T) {
+	dados, err := os.ReadFile("testdata/diferencial/m9.json")
+	if err != nil {
+		t.Fatalf("ler casos diferenciais do M9: %v", err)
+	}
+	var casos []casoDiferencialM9
+	if err := json.Unmarshal(dados, &casos); err != nil {
+		t.Fatalf("json de casos diferenciais do M9: %v", err)
+	}
+	if len(casos) == 0 {
+		t.Fatal("nenhum caso diferencial do M9")
+	}
+	versaoAnterior := versao.Version
+	versao.Version = "1.7.3"
+	t.Cleanup(func() { versao.Version = versaoAnterior })
+	t.Setenv("RTC_AMBIENTE", "offline")
+
+	for _, caso := range casos {
+		caso := caso
+		t.Run(caso.Nome, func(t *testing.T) {
+			corpo := caso.Corpo
+			if caso.CorpoTexto != "" {
+				corpo = []byte(caso.CorpoTexto)
+			}
+			res, err := servicoRegularTeste.Calcular(context.Background(), regime.Requisicao{
+				Operacao:   caso.Operacao,
+				Parametros: caso.Parametros,
+				Corpo:      corpo,
+			})
+			if err != nil {
+				t.Fatalf("cálculo Go falhou: %v", err)
+			}
+			if res.Status != caso.Status {
+				t.Fatalf("status Go=%d, Java=%d", res.Status, caso.Status)
+			}
+			if strings.HasPrefix(caso.TipoConteudo, "application/xml") {
+				if !strings.HasPrefix(res.TipoConteudo, "application/xml") {
+					t.Fatalf("content-type Go=%q, esperado XML", res.TipoConteudo)
+				}
+				if string(res.Corpo) != caso.RespostaXML {
+					t.Fatalf("XML divergente em %s\nGo:\n%s\nJava:\n%s", caso.Nome, res.Corpo, caso.RespostaXML)
+				}
+				return
+			}
+			if !strings.HasPrefix(res.TipoConteudo, "application/json") {
+				t.Fatalf("content-type Go=%q, esperado JSON", res.TipoConteudo)
+			}
+			compararJSONM9(t, caso.Nome, res.Corpo, caso.Resposta)
+		})
+	}
+}
+
+func numeroJSONIgualM9(a, b json.Number) bool {
+	ra, okA := new(big.Rat).SetString(a.String())
+	rb, okB := new(big.Rat).SetString(b.String())
+	return okA && okB && ra.Cmp(rb) == 0
+}
+
+func valoresJSONIgualM9(a, b any) bool {
+	switch x := a.(type) {
+	case map[string]any:
+		y, ok := b.(map[string]any)
+		if !ok || len(x) != len(y) {
+			return false
+		}
+		for k, v := range x {
+			yv, existe := y[k]
+			if !existe || !valoresJSONIgualM9(v, yv) {
+				return false
+			}
+		}
+		return true
+	case []any:
+		y, ok := b.([]any)
+		if !ok || len(x) != len(y) {
+			return false
+		}
+		for i := range x {
+			if !valoresJSONIgualM9(x[i], y[i]) {
+				return false
+			}
+		}
+		return true
+	case json.Number:
+		y, ok := b.(json.Number)
+		return ok && numeroJSONIgualM9(x, y)
+	default:
+		return a == b
+	}
+}
+
+func compararJSONM9(t *testing.T, nome string, obtido, esperado []byte) {
+	t.Helper()
+	var a, b any
+	decA := json.NewDecoder(bytes.NewReader(obtido))
+	decA.UseNumber()
+	if err := decA.Decode(&a); err != nil {
+		t.Fatalf("json Go inválido em %s: %v corpo=%s", nome, err, obtido)
+	}
+	decB := json.NewDecoder(bytes.NewReader(esperado))
+	decB.UseNumber()
+	if err := decB.Decode(&b); err != nil {
+		t.Fatalf("json Java inválido em %s: %v corpo=%s", nome, err, esperado)
+	}
+	if valoresJSONIgualM9(a, b) {
+		return
+	}
+	as, _ := json.MarshalIndent(a, "", "  ")
+	bs, _ := json.MarshalIndent(b, "", "  ")
+	t.Fatalf("divergência em %s\nGo:\n%s\nEsperado (Java):\n%s", nome, as, bs)
 }
