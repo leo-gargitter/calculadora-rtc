@@ -121,6 +121,42 @@ func TestValidarRegistrosRejeitaNegativosEVazio(t *testing.T) {
 	}
 }
 
+func TestValidarRegistrosRejeitaDiaSemExecucoes(t *testing.T) {
+	for _, indice := range []int{0, 3, 6} {
+		registros := janelaValida()
+		registros[indice].Requisicoes = 0
+		_, err := ValidarRegistros(registros, 7, dataRef())
+		if err == nil || !strings.Contains(err.Error(), "sem execuções") {
+			t.Fatalf("dia %d com zero requisições deveria falhar: %v", indice, err)
+		}
+	}
+}
+
+func TestValidarRegistrosImpoeMinimoDeSeteDias(t *testing.T) {
+	if _, err := ValidarRegistros(janelaValida(), 1, dataRef()); err == nil {
+		t.Fatal("janela_dias menor que 7 deveria ser rejeitada")
+	}
+	if _, err := ValidarRegistros(janelaValida()[:1], 1, dataRef()); err == nil {
+		t.Fatal("um único dia não pode fechar o DONE")
+	}
+}
+
+func TestArquivoValidarRejeitaJanelaDiasMenorQueSete(t *testing.T) {
+	arquivo := Arquivo{Fonte: "calculadora-rtc-mcp", JanelaDias: 1, Registros: janelaValida()}
+	if _, err := arquivo.Validar(dataRef()); err == nil {
+		t.Fatal("janela_dias=1 não pode reduzir o mínimo de 7 dias")
+	}
+	arquivo.Registros = janelaValida()[:1]
+	if _, err := arquivo.Validar(dataRef()); err == nil {
+		t.Fatal("janela de 1 dia deveria ser rejeitada")
+	}
+	arquivo = Arquivo{Fonte: "calculadora-rtc-mcp", JanelaDias: 7, Registros: janelaValida()}
+	arquivo.Registros[0].Requisicoes = 0
+	if _, err := arquivo.Validar(dataRef()); err == nil {
+		t.Fatal("janela com dia sem requisições deveria ser rejeitada")
+	}
+}
+
 func TestValidarRegistrosRejeitaJanelaAntigaEFutura(t *testing.T) {
 	if _, err := ValidarRegistros(janelaValida(), 7, dataRef().AddDate(0, 0, 2)); err == nil {
 		t.Fatal("janela desatualizada deveria falhar")

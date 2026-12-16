@@ -50,24 +50,30 @@ func LerArquivo(caminho string) (Arquivo, error) {
 	return arquivo, nil
 }
 
-// Validar verifica a janela persistida usando o relógio injetado.
+// Validar verifica a janela persistida usando o relógio injetado. O campo
+// janela_dias não pode reduzir o mínimo de 7 dias exigido pelo marco DONE.
 func (a Arquivo) Validar(agora time.Time) (Resultado, error) {
 	if a.Fonte == "" {
 		return Resultado{}, errors.New("janela de sombra sem fonte")
 	}
 	dias := a.JanelaDias
-	if dias <= 0 {
+	if dias == 0 {
 		dias = DiasJanelaPadrao
 	}
 	return ValidarRegistros(a.Registros, dias, agora)
 }
 
 // ValidarRegistros exige pelo menos "dias" dias corridos consecutivos com zero
-// divergências, terminando hoje ou ontem em relação a agora. Datas inválidas,
-// duplicadas, futuras, negativas ou uma janela antiga são rejeitadas.
+// divergências e execuções reais (> 0 requisições por dia), terminando hoje ou
+// ontem em relação a agora. Datas inválidas, duplicadas, futuras, negativas,
+// dias sem execuções ou uma janela antiga são rejeitados. O mínimo de 7 dias é
+// sempre imposto, mesmo que o chamador peça uma janela menor.
 func ValidarRegistros(registros []RegistroDia, dias int, agora time.Time) (Resultado, error) {
 	if dias <= 0 {
 		dias = DiasJanelaPadrao
+	}
+	if dias < DiasJanelaPadrao {
+		return Resultado{}, fmt.Errorf("janela de sombra deve ter no mínimo %d dias (recebido %d)", DiasJanelaPadrao, dias)
 	}
 	if agora.IsZero() {
 		return Resultado{}, errors.New("relógio inválido para validar a janela de sombra")
@@ -97,6 +103,9 @@ func ValidarRegistros(registros []RegistroDia, dias int, agora time.Time) (Resul
 		}
 		if reg.Requisicoes < 0 {
 			return Resultado{}, fmt.Errorf("requisições negativas em %s", chave)
+		}
+		if reg.Requisicoes == 0 {
+			return Resultado{}, fmt.Errorf("dia sem execuções em sombra: %s", chave)
 		}
 		ordenados = append(ordenados, struct {
 			data time.Time
