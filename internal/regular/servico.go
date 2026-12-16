@@ -615,11 +615,14 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 			return nil, novoErro("REG-013", "impostoSeletivo", fmt.Sprintf("Dados do Imposto Seletivo devem ser informados para %s %s e data %s", strings.ToUpper(campo), valor, data))
 		}
 		if isModel.AliquotaAdRem != nil {
-			if isQtd == nil || isQtd.Sinal() <= 0 {
-				return nil, novoErro("REG-024", "impostoSeletivo.quantidade", "A quantidade do Imposto Seletivo deve ser maior do que zero para alíquota ad rem.")
+			if isQtd == nil {
+				return nil, novoErro("REG-023", "impostoSeletivo.quantidade", "A quantidade do Imposto Seletivo deve ser informada para alíquota ad rem")
+			}
+			if isQtd.Sinal() <= 0 {
+				return nil, novoErro("REG-023", "impostoSeletivo.quantidade", "A quantidade do Imposto Seletivo deve ser maior do que zero para alíquota ad rem")
 			}
 			if strings.TrimSpace(item.ImpostoSeletivo.Unidade) == "" {
-				return nil, novoErro("REG-024", "impostoSeletivo.unidade", "A unidade de medida do Imposto Seletivo deve ser informada para alíquota ad rem.")
+				return nil, novoErro("REG-023", "impostoSeletivo.unidade", "A unidade de medida do Imposto Seletivo deve ser informada para alíquota ad rem")
 			}
 		}
 		if classeIS == nil {

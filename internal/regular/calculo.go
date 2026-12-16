@@ -71,7 +71,7 @@ func (s *Servico) analisarAliquotaIS(ctx context.Context, item *ItemEntrada, ano
 				return nil, false, novoErro("REG-024", "aliquotasNominais.impostoSeletivo.adRem", "Alíquota ad rem do Imposto Seletivo inválida.")
 			}
 			if item.ImpostoSeletivo != nil && strings.TrimSpace(item.ImpostoSeletivo.Unidade) == "" {
-				return nil, false, novoErro("REG-024", "impostoSeletivo.unidade", "A unidade de medida do Imposto Seletivo deve ser informada quando a alíquota ad rem é informada pelo usuário")
+				return nil, false, novoErro("REG-023", "impostoSeletivo.unidade", "A unidade de medida do Imposto Seletivo deve ser informada quando a alíquota ad rem é informada pelo usuário")
 			}
 			adRem = &d
 		}
@@ -981,10 +981,13 @@ func calcularCompraGovEfetiva(cg *TributacaoCompraGovernamentalSaida, tpEnteGov 
 	pIBSUF := decTextoOuZero(cg.PAliqIBSUF)
 	pIBSMun := decTextoOuZero(cg.PAliqIBSMun)
 	if data < "2027-01-01" {
+		vCBS := decTextoOuZero(cg.VTribCBS)
+		vIBSUF := decTextoOuZero(cg.VTribIBSUF)
+		vIBSMun := decTextoOuZero(cg.VTribIBSMun)
 		return &compraGovValoresEfetivos{
-			PAliqCBS: &pCBS, VTribCBS: strPtrDec(round2(vBC.Multiplicar(pctParaFracao(pCBS)))),
-			PAliqIBSUF: &pIBSUF, VTribIBSUF: strPtrDec(round2(vBC.Multiplicar(pctParaFracao(pIBSUF)))),
-			PAliqIBSMun: &pIBSMun, VTribIBSMun: strPtrDec(round2(vBC.Multiplicar(pctParaFracao(pIBSMun)))),
+			PAliqCBS: &pCBS, VTribCBS: &vCBS,
+			PAliqIBSUF: &pIBSUF, VTribIBSUF: &vIBSUF,
+			PAliqIBSMun: &pIBSMun, VTribIBSMun: &vIBSMun,
 		}
 	}
 	soma := pCBS.Somar(pIBSUF).Somar(pIBSMun)
