@@ -8,6 +8,7 @@ import (
 
 	"github.com/labstack/echo/v4"
 
+	"github.com/leo-gargitter/calculadora-rtc/internal/api"
 	"github.com/leo-gargitter/calculadora-rtc/internal/plataforma/config"
 	"github.com/leo-gargitter/calculadora-rtc/internal/plataforma/log"
 	"github.com/leo-gargitter/calculadora-rtc/internal/plataforma/metricas"
@@ -61,6 +62,7 @@ func Executar(ctx context.Context, opcoes Opcoes) error {
 	if err != nil {
 		return err
 	}
+	api.Registrar(srv.Echo(), api.Opcoes{Servico: cfg.Servico})
 	if opcoes.ConfigurarRotas != nil {
 		opcoes.ConfigurarRotas(srv.Echo())
 	}

@@ -1,9 +1,67 @@
 # Matriz de paridade — Go × Java
 
-Cada endpoint/operação do OpenAPI tem uma linha aqui. "Migrado" só com o teste diferencial verde
-contra o serviço Java correspondente. O CI falha se o `openapi.yaml` tiver rota sem linha nesta matriz
-(regra criada no M4).
+Cada endpoint/operação do `openapi.yaml` tem uma linha aqui. "Migrado" só com o teste diferencial verde
+contra o serviço Java correspondente. O CI (`go test ./internal/api`) falha se o `openapi.yaml` tiver
+rota sem linha nesta matriz (regra criada no M4).
 
 | # | Regime | Rota / operação | Java origem | Caso diferencial | Estado |
 |---|---|---|---|---|---|
-| — | (vazio até o M4) | — | — | — | — |
+| 1 | regular | POST /api/calculadora/regime-geral | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 2 | regular | POST /api/calculadora/pedagio | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 3 | regular | POST /api/calculadora/xml/generate | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 4 | regular | GET /api/calculadora/xml/generate | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 5 | regular | POST /api/calculadora/xml/validate | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 6 | regular | GET /api/calculadora/xml/validate | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 7 | regular | POST /api/calculadora/observabilidade/regime-geral | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 8 | regular | GET /api/calculadora/observabilidade/erros | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 9 | regular | POST /api/calculadora/base-calculo/base-calculo-unificada | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 10 | regular | POST /api/calculadora/base-calculo/is-mercadorias | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 11 | regular | POST /api/calculadora/base-calculo/cbs-ibs-mercadorias | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 12 | regular | POST /api/calculadora/base-calculo/base-calculo-unificada-nfse | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 13 | regular | POST /api/calculadora/nfse/base-calculo | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 14 | regular | POST /api/calculadora/nfse/indicador-operacao/validate | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 15 | regular | GET /api/calculadora/nfse/local-operacao | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 16 | regular | GET /api/calculadora/nfse/indicador-operacao | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 17 | regular | GET /api/calculadora/nfse/locais-fornecimento | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 18 | regular | GET /api/calculadora/nfse/locais-incidencia | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 19 | regular | GET /api/calculadora/nfse/situacoes-classificacoes-tributarias | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 20 | regular/simples | GET /api/versao/status | ReceitaFederal/calculadora-rtc + calculadora-simples | — | pendente |
+| 21 | regular | GET /api/calculadora/dados-abertos/ufs | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 22 | regular | GET /api/calculadora/dados-abertos/ufs/municipios | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 23 | regular | GET /api/calculadora/dados-abertos/situacoes-tributarias/cbs-ibs | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 24 | regular | GET /api/calculadora/dados-abertos/classificacoes-tributarias/{idSituacaoTributaria} | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 25 | regular | GET /api/calculadora/dados-abertos/classificacoes-tributarias/imposto-seletivo/{cst} | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 26 | regular | GET /api/calculadora/dados-abertos/classificacoes-tributarias/cbs-ibs/{cst} | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 27 | regular | GET /api/calculadora/dados-abertos/classificacoes-tributarias/cbs-ibs/class-trib/{cClassTrib} | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 28 | regular | GET /api/calculadora/dados-abertos/classificacoes-tributarias/is/class-trib/{cClassTrib} | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 29 | regular | GET /api/calculadora/dados-abertos/classificacoes-tributarias/cbs-ibs | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 30 | regular | GET /api/calculadora/dados-abertos/classificacoes-tributarias/cbs-ibs/por-atores | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 31 | regular | GET /api/calculadora/dados-abertos/classificacoes-tributarias/imposto-seletivo | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 32 | regular | GET /api/calculadora/dados-abertos/classificacoes-tributarias/nbs | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 33 | regular | GET /api/calculadora/dados-abertos/situacoes-tributarias/imposto-seletivo | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 34 | regular | GET /api/calculadora/dados-abertos/ncm | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 35 | regular | GET /api/calculadora/dados-abertos/ncm/vigentes | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 36 | regular | GET /api/calculadora/dados-abertos/nbs | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 37 | regular | GET /api/calculadora/dados-abertos/nbs/lista | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 38 | regular | GET /api/calculadora/dados-abertos/nbs-aplicaveis | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 39 | regular | GET /api/calculadora/dados-abertos/fundamentacoes-legais | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 40 | regular | GET /api/calculadora/dados-abertos/aliquota-uniao | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 41 | regular | GET /api/calculadora/dados-abertos/aliquota-uf | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 42 | regular | GET /api/calculadora/dados-abertos/aliquota-municipio | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 43 | regular | GET /api/calculadora/dados-abertos/classificacoes-tributarias/cbs-ibs/{siglaDfe}/{cClassTrib} | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 44 | regular | GET /api/calculadora/dados-abertos/situacoes-tributarias/is | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 45 | regular | GET /api/calculadora/dados-abertos/dfe/grupos | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 46 | regular | GET /api/calculadora/dados-abertos/versao | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 47 | regular | GET /api/calculadora/dados-abertos/redutores-compra-governamental | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 48 | regular | GET /api/calculadora/dados-abertos/transferencias-cbs | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 49 | regular | GET /api/calculadora/dados-abertos/transferencias-ibs | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 50 | regular | GET /api/calculadora/dados-abertos/nomenclatura/{siglaDfe}/{cClassTrib} | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 51 | regular | GET /api/calculadora/dados-abertos/ator/grupos | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 52 | regular | GET /api/calculadora/dados-abertos/classificacoes-tributarias/nbs-aplicavel | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 53 | regular | GET /api/calculadora/dados-abertos/classificacoes-tributarias/ncm-aplicavel | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 54 | simples | GET /api/versao | ReceitaFederal/calculadora-simples | — | pendente (M5+) |
+| 55 | simples | POST /api/calculadora/observabilidade/simples-nacional | ReceitaFederal/calculadora-simples | — | pendente (M5+) |
+| 56 | simples | POST /api/calculadora/observabilidade/simples-nacional/nao-assistido | ReceitaFederal/calculadora-simples | — | pendente (M5+) |
+| 57 | simples | GET /api/calculadora/observabilidade/simples-nacional/erros | ReceitaFederal/calculadora-simples | — | pendente (M5+) |
+| 58 | simples | GET /api/calculadora/simples-nacional/atividades | ReceitaFederal/calculadora-simples | — | pendente (M5+) |
+| 59 | simples | GET /api/calculadora/simples-nacional/atividades/{codigo} | ReceitaFederal/calculadora-simples | — | pendente (M5+) |
