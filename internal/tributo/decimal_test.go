@@ -112,6 +112,19 @@ func TestOperacoesExatasEEscala(t *testing.T) {
 		t.Errorf("fração de volta para percentual = %s, quer %s", volta.String(), a.String())
 	}
 
+	divididoPorCem := a.DivisaoPorCem()
+	if divididoPorCem.String() != "0.1010" || divididoPorCem.Escala() != 4 {
+		t.Errorf("divisão por cem = %s (escala %d), quer 0.1010 (escala 4)",
+			divididoPorCem.String(), divididoPorCem.Escala())
+	}
+
+	if arredondado := deveDecimal(t, "1.005", 2); arredondado.String() != "1.00" {
+		t.Errorf("DeTexto(1.005, 2) = %s, quer 1.00", arredondado.String())
+	}
+	if arredondado := deveDecimal(t, " 1.015 ", 2); arredondado.String() != "1.02" {
+		t.Errorf("DeTexto(1.015, 2) = %s, quer 1.02", arredondado.String())
+	}
+
 	um := deveDecimal(t, "1", 0)
 	tres := deveDecimal(t, "3", 0)
 	div, err := um.Dividir(tres, 4)
