@@ -59,6 +59,9 @@ func (s *Servico) processarRegular(ctx context.Context, corpo []byte) (regime.Re
 	if err != nil {
 		return regime.Resultado{}, err
 	}
+	if vs := validarBeanOperacao(&op, true); len(vs) > 0 {
+		return regime.Resultado{}, erroValidacaoRegime(vs)
+	}
 	ctxOp, err := s.prepararOperacao(ctx, &op)
 	if err != nil {
 		return regime.Resultado{}, err
@@ -99,9 +102,16 @@ func (s *Servico) processarObservabilidade(ctx context.Context, corpo []byte) (r
 	if err != nil {
 		return regime.Resultado{}, err
 	}
+	if vs := validarBeanOperacao(&op, false); len(vs) > 0 {
+		return respostaErrosGlobaisObservabilidade(s.BaseURL, detalhesValidacaoGlobais(s.BaseURL, vs))
+	}
 	ctxOp, err := s.prepararOperacao(ctx, &op)
 	if err != nil {
-		return regime.Resultado{}, err
+		var e *Erro
+		if !errors.As(err, &e) {
+			e = erroInterno(err.Error())
+		}
+		return respostaErrosGlobaisObservabilidade(s.BaseURL, []ErroDetalheSaida{detalheErroGlobal(s.BaseURL, e)})
 	}
 
 	objetos := make([]ObjetoObservabilidade, 0, len(op.Itens))
@@ -111,6 +121,12 @@ func (s *Servico) processarObservabilidade(ctx context.Context, corpo []byte) (r
 		numero := i + 1
 		if item.Numero != nil {
 			numero = *item.Numero
+		}
+		var vsItem []violacaoValidacao
+		validarItemBean(item, &vsItem)
+		if len(vsItem) > 0 {
+			objetos = append(objetos, objetoComErrosValidacao(s, i, numero, vsItem))
+			continue
 		}
 		if errVal := validarItemBasico(item); errVal != nil {
 			objetos = append(objetos, objetoComErro(s, i, numero, errVal))
@@ -283,6 +299,25 @@ func validarItemBasico(item *ItemEntrada) *Erro {
 	return nil
 }
 
+func objetoComErrosValidacao(s *Servico, index, numero int, vs []violacaoValidacao) ObjetoObservabilidade {
+	base := strings.TrimRight(s.BaseURL, "/")
+	detalhes := make([]ErroDetalheSaida, 0, len(vs))
+	for _, v := range vs {
+		detalhes = append(detalhes, ErroDetalheSaida{
+			Type:    fmt.Sprintf("%s/api/calculadora/observabilidade/erros?codigo=%s", base, v.codigo),
+			Title:   v.titulo,
+			Code:    v.codigo,
+			Pointer: "#/itens/" + strconv.Itoa(index) + "/" + strings.ReplaceAll(v.campo, ".", "/"),
+			Detail:  v.detalhe,
+		})
+	}
+	return ObjetoObservabilidade{
+		NObj:       numero,
+		EstadoItem: "INCONSISTENCIA_ENTRADA",
+		Erros:      detalhes,
+	}
+}
+
 func objetoComErro(s *Servico, index, numero int, e *Erro) ObjetoObservabilidade {
 	base := strings.TrimRight(s.BaseURL, "/")
 	codigo := e.Codigo
@@ -291,8 +326,12 @@ func objetoComErro(s *Servico, index, numero int, e *Erro) ObjetoObservabilidade
 		titulo = titulosErro[codigo]
 	}
 	pointer := "#/itens/" + strconv.Itoa(index)
-	if e.Campo != "" {
-		pointer += "/" + e.Campo
+	campo, definido := camposPadrao[e.Codigo]
+	if !definido {
+		campo = e.Campo
+	}
+	if campo != "" {
+		pointer += "/" + campo
 	}
 	detalhe := strings.Join(e.Detalhes, "; ")
 	if detalhe == "" {
@@ -616,13 +655,13 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 		}
 		if isModel.AliquotaAdRem != nil {
 			if isQtd == nil {
-				return nil, novoErro("REG-023", "impostoSeletivo.quantidade", "A quantidade do Imposto Seletivo deve ser informada para alíquota ad rem")
+				return nil, novoErro("REG-023", "", "A quantidade do Imposto Seletivo deve ser informada para alíquota ad rem")
 			}
 			if isQtd.Sinal() <= 0 {
-				return nil, novoErro("REG-023", "impostoSeletivo.quantidade", "A quantidade do Imposto Seletivo deve ser maior do que zero para alíquota ad rem")
+				return nil, novoErro("REG-023", "", "A quantidade do Imposto Seletivo deve ser maior do que zero para alíquota ad rem")
 			}
 			if strings.TrimSpace(item.ImpostoSeletivo.Unidade) == "" {
-				return nil, novoErro("REG-023", "impostoSeletivo.unidade", "A unidade de medida do Imposto Seletivo deve ser informada para alíquota ad rem")
+				return nil, novoErro("REG-023", "", "A unidade de medida do Imposto Seletivo deve ser informada para alíquota ad rem")
 			}
 		}
 		if classeIS == nil {

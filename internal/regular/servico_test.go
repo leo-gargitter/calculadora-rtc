@@ -270,14 +270,13 @@ func TestValidacaoImpostoSeletivoAdmitidoEmNFeENFCe(t *testing.T) {
 
 func TestImpostoSeletivoAdRemNominalSemUnidadeRetornaREG023(t *testing.T) {
 	corpo := `{
-		"id":"nfe-adrem-sem-unidade","versao":"1","dhFatoGerador":"2027-01-01T09:50:05-03:00",
-		"municipio":4314902,"uf":"RS","tpDoc":55,
+		"id":"is-adrem-sem-unidade","versao":"1","dhFatoGerador":"2027-01-01T09:50:05-03:00",
+		"municipio":4314902,"uf":"RS",
 		"itens":[{
 			"numero":1,"ncm":"24021000","cst":"000","cClassTrib":"000001","baseCalculo":200,
 			"quantidade":1,"unidade":"VN",
 			"impostoSeletivo":{
-				"cst":"000","cClassTrib":"000001","baseCalculo":200,
-				"quantidade":1,"impostoInformado":0
+				"cst":"000","cClassTrib":"000001","baseCalculo":200,"quantidade":1,"impostoInformado":0
 			},
 			"aliquotasNominais":{
 				"cbs":8.4,"ibsEstadual":0.05,"ibsMunicipal":0.05,
@@ -287,32 +286,79 @@ func TestImpostoSeletivoAdRemNominalSemUnidadeRetornaREG023(t *testing.T) {
 	}`
 	e := erroRegular(t, corpo)
 	if e.Codigo != "REG-023" || e.StatusHTTP() != 422 {
-		t.Fatalf("esperava REG-023 com 422, obtido %s/%d: %s", e.Codigo, e.StatusHTTP(), e.Mensagem)
+		t.Fatalf("esperava REG-023/422, obtido %s/%d: %s", e.Codigo, e.StatusHTTP(), e.Mensagem)
 	}
-	if len(e.Detalhes) == 0 || !strings.Contains(e.Detalhes[0], "unidade de medida") {
+	if len(e.Detalhes) == 0 || !strings.Contains(e.Detalhes[0], "unidade de medida do Imposto Seletivo") {
 		t.Fatalf("detalhe inesperado: %v", e.Detalhes)
+	}
+
+	obtido, err := executarOperacaoRegular(t, "calcularObservabilidadeRegimeGeral", corpo)
+	if err != nil {
+		t.Fatalf("observabilidade falhou: %v", err)
+	}
+	var saida ObservabilidadeROCSaida
+	if err := json.Unmarshal([]byte(obtido), &saida); err != nil {
+		t.Fatalf("json inválido: %v corpo=%s", err, obtido)
+	}
+	if len(saida.Objetos) != 1 || len(saida.Objetos[0].Erros) != 1 {
+		t.Fatalf("saída inesperada: %s", obtido)
+	}
+	if saida.Objetos[0].Erros[0].Code != "REG-023" {
+		t.Fatalf("código inesperado: %+v", saida.Objetos[0].Erros[0])
 	}
 }
 
-func TestImpostoSeletivoAdRemNominalSemLimiteDeDigitos(t *testing.T) {
-	corpo := `{
-		"id":"nfe-adrem-casas","versao":"1","dhFatoGerador":"2027-01-01T09:50:05-03:00",
-		"municipio":4314902,"uf":"RS","tpDoc":55,
-		"itens":[{
-			"numero":1,"ncm":"24021000","cst":"000","cClassTrib":"000001","baseCalculo":200,
-			"quantidade":1,"unidade":"VN",
-			"impostoSeletivo":{
-				"cst":"000","cClassTrib":"000001","baseCalculo":200,
-				"quantidade":1,"unidade":"VN","impostoInformado":0
-			},
-			"aliquotasNominais":{
-				"cbs":8.4,"ibsEstadual":0.05,"ibsMunicipal":0.05,
-				"impostoSeletivo":{"adValorem":13,"adRem":"12345678901234.123456"}
+func TestValidacaoAdRemConformeOraculo(t *testing.T) {
+	casos := []struct {
+		nome     string
+		adRem    string
+		codigo   string
+		detalhes string
+	}{
+		{"ad_rem_negativo", "-1", "VAL-013", "greater than or equal to 0"},
+		{"ad_rem_mais_de_13_digitos", "12345678901234", "VAL-010", "13 digits"},
+		{"ad_rem_mais_de_4_casas", "21.30001", "VAL-010", "4 digits"},
+	}
+	for _, caso := range casos {
+		t.Run(caso.nome, func(t *testing.T) {
+			corpo := fmt.Sprintf(`{
+				"id":"is-adrem-%s","versao":"1","dhFatoGerador":"2027-01-01T09:50:05-03:00",
+				"municipio":4314902,"uf":"RS",
+				"itens":[{
+					"numero":1,"ncm":"24021000","cst":"000","cClassTrib":"000001","baseCalculo":200,
+					"quantidade":1,"unidade":"VN",
+					"impostoSeletivo":{
+						"cst":"000","cClassTrib":"000001","baseCalculo":200,"quantidade":1,"unidade":"VN","impostoInformado":0
+					},
+					"aliquotasNominais":{
+						"cbs":8.4,"ibsEstadual":0.05,"ibsMunicipal":0.05,
+						"impostoSeletivo":{"adValorem":13,"adRem":%s}
+					}
+				}]
+			}`, caso.nome, caso.adRem)
+			obtido, err := executarOperacaoRegular(t, "calcularObservabilidadeRegimeGeral", corpo)
+			if err != nil {
+				t.Fatalf("observabilidade falhou: %v", err)
 			}
-		}]
-	}`
-	if _, err := executarOperacaoRegular(t, "calcularRegimeGeral", corpo); err != nil {
-		t.Fatalf("adRem não tem @Digits no oráculo Java e deve ser aceito: %v", err)
+			var saida ObservabilidadeROCSaida
+			if err := json.Unmarshal([]byte(obtido), &saida); err != nil {
+				t.Fatalf("json inválido: %v corpo=%s", err, obtido)
+			}
+			if len(saida.Objetos) != 1 || len(saida.Objetos[0].Erros) == 0 {
+				t.Fatalf("esperava erro de validação: %s", obtido)
+			}
+			encontrou := false
+			for _, e := range saida.Objetos[0].Erros {
+				if e.Code == caso.codigo &&
+					e.Pointer == "#/itens/0/aliquotasNominais/impostoSeletivo/adRem" &&
+					strings.Contains(e.Detail, caso.detalhes) {
+					encontrou = true
+				}
+			}
+			if !encontrou {
+				t.Fatalf("esperava %s no pointer de adRem com %q, obtido %+v", caso.codigo, caso.detalhes, saida.Objetos[0].Erros)
+			}
+		})
 	}
 }
 

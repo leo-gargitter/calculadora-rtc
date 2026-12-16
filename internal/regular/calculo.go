@@ -71,7 +71,7 @@ func (s *Servico) analisarAliquotaIS(ctx context.Context, item *ItemEntrada, ano
 				return nil, false, novoErro("REG-024", "aliquotasNominais.impostoSeletivo.adRem", "Alíquota ad rem do Imposto Seletivo inválida.")
 			}
 			if item.ImpostoSeletivo != nil && strings.TrimSpace(item.ImpostoSeletivo.Unidade) == "" {
-				return nil, false, novoErro("REG-023", "impostoSeletivo.unidade", "A unidade de medida do Imposto Seletivo deve ser informada quando a alíquota ad rem é informada pelo usuário")
+				return nil, false, novoErro("REG-023", "", "A unidade de medida do Imposto Seletivo deve ser informada quando a alíquota ad rem é informada pelo usuário")
 			}
 			adRem = &d
 		}
@@ -873,9 +873,10 @@ func (s *Servico) montarIBSCBS(ctx context.Context, item *ItemEntrada, cbs, uf, 
 	if compraGov != nil && tpEnteGov != nil && vBC != nil {
 		efetiva := calcularCompraGovEfetiva(compraGov, *tpEnteGov, pTransferenciaCBS, data, *vBC)
 		if efetiva != nil {
-			aplicarImpactoCompraGov(cbs, efetiva.PAliqCBS, efetiva.VTribCBS, *vBC)
-			aplicarImpactoCompraGov(uf, efetiva.PAliqIBSUF, efetiva.VTribIBSUF, *vBC)
-			aplicarImpactoCompraGov(mun, efetiva.PAliqIBSMun, efetiva.VTribIBSMun, *vBC)
+			preservarOriginais := data < "2027-01-01"
+			aplicarImpactoCompraGov(cbs, efetiva.PAliqCBS, efetiva.VTribCBS, *vBC, preservarOriginais)
+			aplicarImpactoCompraGov(uf, efetiva.PAliqIBSUF, efetiva.VTribIBSUF, *vBC, preservarOriginais)
+			aplicarImpactoCompraGov(mun, efetiva.PAliqIBSMun, efetiva.VTribIBSMun, *vBC, preservarOriginais)
 		}
 	}
 
@@ -940,7 +941,7 @@ func (s *Servico) montarIBSCBS(ctx context.Context, item *ItemEntrada, cbs, uf, 
 	return saida
 }
 
-func aplicarImpactoCompraGov(r *resultadoCbsIbs, aliquotaEfetiva, valor *tributo.Decimal, vBC tributo.Decimal) {
+func aplicarImpactoCompraGov(r *resultadoCbsIbs, aliquotaEfetiva, valor *tributo.Decimal, vBC tributo.Decimal, preservarOriginais bool) {
 	if r == nil || aliquotaEfetiva == nil || valor == nil {
 		return
 	}
@@ -957,7 +958,7 @@ func aplicarImpactoCompraGov(r *resultadoCbsIbs, aliquotaEfetiva, valor *tributo
 		return
 	}
 	r.GrupoReducao.PAliqEfet = *aliquotaEfetiva
-	if r.GrupoDiferimento == nil {
+	if r.GrupoDiferimento == nil || preservarOriginais {
 		v := *valor
 		r.TributoDevido = &v
 		return
