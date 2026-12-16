@@ -1,0 +1,93 @@
+package regular
+
+import (
+	"context"
+	"strings"
+
+	"github.com/leo-gargitter/calculadora-rtc/internal/tributo"
+)
+
+func gerarMemoriaCbsIbs(ctx context.Context, s *Servico, classificacaoID int64, tratamentoID int64, data string,
+	base *tributo.Decimal, aliquota *tributo.Decimal, percentualReducao *tributo.Decimal,
+	quantidade, unidade string) (*string, error) {
+	fund, err := s.Catalogo.ConsultarFundamentacaoClassificacao(ctx, classificacaoID, data)
+	if err != nil {
+		return nil, novoErro("REG-008", "cClassTrib", "fundamentação legal não encontrada para a classificação")
+	}
+	trat, err := s.Catalogo.ConsultarTratamentoTributario(ctx, tratamentoID)
+	if err != nil {
+		return nil, novoErro("REG-008", "cClassTrib", "tratamento tributário não encontrado")
+	}
+	valores := map[string]string{
+		"norma":                  fund.TextoCurto,
+		"tratamento":             trat.Descricao,
+		"base_calculo":           fmtMoedaBR(decValor(base)),
+		"aliquota_ad_valorem":    fmtPercentualBR(decValor(aliquota)),
+		"aliquota_ad_rem":        "0,00",
+		"quantidade":             quantidade,
+		"unidade":                unidade,
+		"percentual_reducao":     fmtPercentualBR(decValor(percentualReducao)),
+		"percentual_diferimento": "0,00",
+		"valor_diferimento":      "0,00",
+		"aliquota_desoneracao":   "0,00",
+		"montante_desoneracao":   "0,00",
+	}
+	texto := substituirPlaceholders(fund.MemoriaCalculo, valores)
+	if strings.TrimSpace(texto) == "" {
+		texto = "Texto de memória de cálculo não encontrado"
+	}
+	return &texto, nil
+}
+
+func gerarMemoriaIS(ctx context.Context, s *Servico, classificacaoID int64, tratamentoID int64, data string,
+	base, aliquotaAdValorem, aliquotaAdRem tributo.Decimal, quantidade, unidade string) (*string, error) {
+	fund, err := s.Catalogo.ConsultarFundamentacaoClassificacao(ctx, classificacaoID, data)
+	if err != nil {
+		return nil, novoErro("REG-008", "cClassTrib", "fundamentação legal não encontrada para a classificação")
+	}
+	trat, err := s.Catalogo.ConsultarTratamentoTributario(ctx, tratamentoID)
+	if err != nil {
+		return nil, novoErro("REG-008", "cClassTrib", "tratamento tributário não encontrado")
+	}
+	valores := map[string]string{
+		"norma":               fund.TextoCurto,
+		"tratamento":          trat.Descricao,
+		"base_calculo":        fmtMoedaBR(base),
+		"aliquota_ad_valorem": fmtPercentualBR(aliquotaAdValorem),
+		"aliquota_ad_rem":     fmtPercentualBR(aliquotaAdRem),
+		"quantidade":          quantidade,
+		"unidade":             unidade,
+	}
+	texto := substituirPlaceholders(fund.MemoriaCalculo, valores)
+	if strings.TrimSpace(texto) == "" {
+		texto = "Texto de memória de cálculo não encontrado"
+	}
+	return &texto, nil
+}
+
+func substituirPlaceholders(template string, valores map[string]string) string {
+	if !strings.Contains(template, "[") {
+		return template
+	}
+	var b strings.Builder
+	restante := template
+	for {
+		abre := strings.IndexByte(restante, '[')
+		if abre < 0 {
+			b.WriteString(restante)
+			break
+		}
+		b.WriteString(restante[:abre])
+		restante = restante[abre+1:]
+		fecha := strings.IndexByte(restante, ']')
+		if fecha < 0 {
+			b.WriteByte('[')
+			b.WriteString(restante)
+			break
+		}
+		chave := restante[:fecha]
+		b.WriteString(valores[chave])
+		restante = restante[fecha+1:]
+	}
+	return b.String()
+}

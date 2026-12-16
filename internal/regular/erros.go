@@ -1,0 +1,131 @@
+package regular
+
+import (
+	"net/http"
+)
+
+var titulosErro = map[string]string{
+	"REG-001": "NCM e NBS informadas simultaneamente",
+	"REG-002": "NCM não encontrada",
+	"REG-003": "NBS não encontrada",
+	"REG-004": "Situação tributária não encontrada",
+	"REG-005": "Classificação tributária não encontrada",
+	"REG-006": "Classificação tributária não vinculada à situação tributária",
+	"REG-007": "Erro de nomenclatura",
+	"REG-008": "Tratamento de classificação não encontrado",
+	"REG-009": "Grupo de tributação regular não informado",
+	"REG-010": "Incompatibilidade com suspensão",
+	"REG-011": "NCM não vinculada",
+	"REG-012": "NBS não vinculada",
+	"REG-013": "Dados do Imposto Seletivo não informados",
+	"REG-014": "Dados do Imposto Seletivo informados indevidamente",
+	"REG-015": "NCM completo não informado",
+	"REG-016": "NBS completo não informado",
+	"REG-018": "Município não pertencente à UF",
+	"REG-019": "Município não encontrado",
+	"REG-020": "UF não encontrada",
+	"REG-021": "Data do fato gerador não informada",
+	"REG-022": "Grupo de tributação regular informado indevidamente",
+	"REG-023": "Erro genérico de validação",
+	"REG-024": "Campo inválido",
+	"REG-025": "Base de cálculo não informada",
+	"REG-026": "Base de cálculo inconsistente",
+	"REG-027": "Base de cálculo menor que a base de cálculo do Imposto Seletivo",
+	"REG-028": "Tipo de documento fiscal não encontrado",
+	"REG-029": "Classificação tributária não vinculada ao tipo de documento",
+	"REG-030": "Nomenclatura incompatível com o tipo de documento",
+	"REG-031": "Nomenclatura não permitida para o tipo de documento",
+	"REG-032": "Imposto Seletivo não admitido pelo tipo de documento",
+	"REG-033": "Nomenclatura obrigatória não informada",
+	"REG-034": "Base de cálculo inconsistente",
+	"REG-035": "Alíquota do Imposto Seletivo não informada",
+	"REG-036": "Alíquotas nominais informadas indevidamente",
+	"REG-037": "Alíquotas nominais não informadas",
+	"REG-038": "Tipo de documento fiscal não tratado",
+	"REG-039": "Regime de apuração do IBS/CBS no Simples inválido",
+	"REG-040": "Locação de imóveis incompatível com optante do Simples Nacional",
+	"REG-041": "Base de cálculo negativa na NFS-e",
+	"REG-042": "Campo xTpAjusteBC obrigatório para tipo de ajuste 199",
+	"REG-043": "Documentos de ajuste não permitidos para MEI",
+	"REG-044": "Soma dos ajustes excede ou iguala o valor do serviço",
+	"REG-090": "Operação não implementada",
+	"REG-099": "Erro interno do sistema",
+	"CAL-007": "Classificação tributária em desenvolvimento",
+}
+
+// Erro representa uma falha de negócio do regime regular com código estável.
+type Erro struct {
+	Codigo     string
+	Mensagem   string
+	Detalhes   []string
+	Campo      string
+	StatusCode int
+	Estado     string
+}
+
+func (e *Erro) Error() string {
+	if e == nil {
+		return ""
+	}
+	return e.Codigo + ": " + e.Mensagem
+}
+
+func (e *Erro) StatusHTTP() int {
+	if e == nil {
+		return http.StatusInternalServerError
+	}
+	if e.StatusCode != 0 {
+		return e.StatusCode
+	}
+	return http.StatusUnprocessableEntity
+}
+
+func (e *Erro) CodigoErro() string {
+	if e == nil {
+		return "REG-099"
+	}
+	return e.Codigo
+}
+
+func (e *Erro) MensagemErro() string {
+	if e == nil {
+		return "Erro interno do sistema"
+	}
+	return e.Mensagem
+}
+
+func (e *Erro) DetalhesErro() []string {
+	if e == nil {
+		return nil
+	}
+	return e.Detalhes
+}
+
+func novoErro(codigo, campo, detalhe string) *Erro {
+	titulo := titulosErro[codigo]
+	if titulo == "" {
+		titulo = "Erro de validação"
+	}
+	status := http.StatusUnprocessableEntity
+	if codigo == "REG-099" {
+		status = http.StatusInternalServerError
+	}
+	e := &Erro{
+		Codigo:     codigo,
+		Mensagem:   titulo,
+		Campo:      campo,
+		StatusCode: status,
+		Estado:     "INCONSISTENCIA_ENTRADA",
+	}
+	if detalhe != "" {
+		e.Detalhes = []string{detalhe}
+	}
+	return e
+}
+
+func erroInterno(detalhe string) *Erro {
+	e := novoErro("REG-099", "", detalhe)
+	e.StatusCode = http.StatusInternalServerError
+	e.Estado = "FALHA_TECNICA"
+	return e
+}

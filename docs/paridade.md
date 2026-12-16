@@ -8,21 +8,22 @@ No M5 entraram o cálculo do Simples Nacional (clássico e não assistido) e o h
 com casos curados contra o Java. No M6 entraram a consulta de atividades (com filtros de anexos, tpDoc e
 cClassTrib), as rotas restantes do serviço Java (`/versao`, `/versao/status` e catálogo de erros) e a
 matriz do Simples ficou verde no diferencial.
+No M8 entraram os endpoints de base de cálculo (unificada, IS de mercadorias, CBS/IBS de mercadorias e unificada NFS-e), o grupo `gComponentesBC` do item com validação/derivação da base, os códigos catalogados de erro da base NFS-e e o crédito presumido da operação (`gCredPresOper` e totais `vCredPres`/`vCredPresCondSus`) para as classificações com `ind_gCredPresOper = 1` (410016 e regime automotivo 000003/000004), com casos diferenciais curados no `casos.json` e casos com `gComponentesBC`.
 
 | # | Regime | Rota / operação | Java origem | Caso diferencial | Estado |
 |---|---|---|---|---|---|
-| 1 | regular | POST /api/calculadora/regime-geral | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 1 | regular | POST /api/calculadora/regime-geral | ReceitaFederal/calculadora-rtc | `internal/regular/testdata/diferencial/casos.json` (regime geral, Go × Java) | verde |
 | 2 | regular | POST /api/calculadora/pedagio | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
 | 3 | regular | POST /api/calculadora/xml/generate | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
 | 4 | regular | GET /api/calculadora/xml/generate | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
 | 5 | regular | POST /api/calculadora/xml/validate | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
 | 6 | regular | GET /api/calculadora/xml/validate | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
-| 7 | regular | POST /api/calculadora/observabilidade/regime-geral | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 7 | regular | POST /api/calculadora/observabilidade/regime-geral | ReceitaFederal/calculadora-rtc | `internal/regular/testdata/diferencial/casos.json` (observabilidade, Go × Java) | verde |
 | 8 | regular | GET /api/calculadora/observabilidade/erros | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
-| 9 | regular | POST /api/calculadora/base-calculo/base-calculo-unificada | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
-| 10 | regular | POST /api/calculadora/base-calculo/is-mercadorias | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
-| 11 | regular | POST /api/calculadora/base-calculo/cbs-ibs-mercadorias | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
-| 12 | regular | POST /api/calculadora/base-calculo/base-calculo-unificada-nfse | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
+| 9 | regular | POST /api/calculadora/base-calculo/base-calculo-unificada | ReceitaFederal/calculadora-rtc | `internal/regular/testdata/diferencial/casos.json` (base unificada, Go × Java) | verde |
+| 10 | regular | POST /api/calculadora/base-calculo/is-mercadorias | ReceitaFederal/calculadora-rtc | `internal/regular/testdata/diferencial/casos.json` (IS mercadorias, Go × Java) | verde |
+| 11 | regular | POST /api/calculadora/base-calculo/cbs-ibs-mercadorias | ReceitaFederal/calculadora-rtc | `internal/regular/testdata/diferencial/casos.json` (CBS/IBS mercadorias, Go × Java) | verde |
+| 12 | regular | POST /api/calculadora/base-calculo/base-calculo-unificada-nfse | ReceitaFederal/calculadora-rtc | `internal/regular/testdata/diferencial/casos.json` (base unificada NFS-e, Go × Java) | verde |
 | 13 | regular | POST /api/calculadora/nfse/base-calculo | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
 | 14 | regular | POST /api/calculadora/nfse/indicador-operacao/validate | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
 | 15 | regular | GET /api/calculadora/nfse/local-operacao | ReceitaFederal/calculadora-rtc | — | pendente (M7+) |
