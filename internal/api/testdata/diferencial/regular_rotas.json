@@ -1,0 +1,54 @@
+[
+  {
+    "nome": "erro_regular_reg_020",
+    "metodo": "GET",
+    "caminho": "/api/calculadora/observabilidade/erros",
+    "parametros": {
+      "codigo": "REG-020"
+    },
+    "resposta": {
+      "codigo": "REG-020",
+      "titulo": "UF não encontrada",
+      "descricao": "A UF informada para a operação não foi encontrada na base de dados."
+    }
+  },
+  {
+    "nome": "erro_regular_reg_001",
+    "metodo": "GET",
+    "caminho": "/api/calculadora/observabilidade/erros",
+    "parametros": {
+      "codigo": "REG-001"
+    },
+    "resposta": {
+      "codigo": "REG-001",
+      "titulo": "NCM e NBS informadas simultaneamente",
+      "descricao": "Apenas uma nomenclatura (NCM ou NBS) deve ser informada por item. A presença simultânea impede a classificação."
+    }
+  },
+  {
+    "nome": "erro_regular_cal_001",
+    "metodo": "GET",
+    "caminho": "/api/calculadora/observabilidade/erros",
+    "parametros": {
+      "codigo": "CAL-001"
+    },
+    "resposta": {
+      "codigo": "CAL-001",
+      "titulo": "Alíquota não encontrada",
+      "descricao": "Não foi possível localizar a alíquota aplicável para os parâmetros tributários informados."
+    }
+  },
+  {
+    "nome": "erro_regular_val_001",
+    "metodo": "GET",
+    "caminho": "/api/calculadora/observabilidade/erros",
+    "parametros": {
+      "codigo": "VAL-001"
+    },
+    "resposta": {
+      "codigo": "VAL-001",
+      "titulo": "Campo obrigatório não informado",
+      "descricao": "O campo marcado como obrigatório não foi preenchido na requisição."
+    }
+  }
+]

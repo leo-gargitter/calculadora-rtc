@@ -22,6 +22,25 @@ func (n NumeroJSON) MarshalJSON() ([]byte, error) {
 	return []byte(n), nil
 }
 
+// UnmarshalJSON aceita número JSON ou texto decimal.
+func (n *NumeroJSON) UnmarshalJSON(dados []byte) error {
+	bruto := strings.TrimSpace(string(dados))
+	if bruto == "null" || bruto == "" {
+		*n = ""
+		return nil
+	}
+	if strings.HasPrefix(bruto, "\"") {
+		var texto string
+		if err := json.Unmarshal(dados, &texto); err != nil {
+			return err
+		}
+		*n = NumeroJSON(strings.TrimSpace(texto))
+		return nil
+	}
+	*n = NumeroJSON(bruto)
+	return nil
+}
+
 // InteiroFlex aceita inteiro JSON ou string contendo inteiro (como o Jackson
 // aceita enums numéricos serializados como texto).
 type InteiroFlex int
