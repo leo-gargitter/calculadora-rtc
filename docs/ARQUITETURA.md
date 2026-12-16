@@ -45,7 +45,30 @@ Regra de dependência: `regular` e `simples` dependem de `tributo`, `catalogo` e
 
 Go só compila o que é importado: `cmd/rtc-regular` importa `regular`, `cmd/rtc-simples` importa `simples`, e o binário sai sem o outro módulo e sem suas dependências. Onde houver código compartilhado com pedaços exclusivos (ex.: tabelas de vigência), usar **build tags** (`//go:build regular` / `//go:build simples`) só nesses pontos. Nada de flags de runtime para "desligar" regime: quem não importa, não existe no binário.
 
-## 4. O que é comum e vale unificar (evidência nos repos)
+
+## 4. Tecnologias (proposta)
+
+| área | escolha | por quê |
+|---|---|---|
+| linguagem | **Go 1.26** (`CGO_ENABLED=0`) | igual ao MCP e ao devloop; binário estático, cross-compile |
+| HTTP | **Echo v4** (`github.com/labstack/echo/v4`) | escolha do Leo; middleware pronto (recover, request-id, gzip, CORS, timeout), binder e error handler |
+| banco | **SQLite via `modernc.org/sqlite`** (puro Go, sem CGO) | é o mesmo driver do MCP; banco oficial embutido com `embed`, aberto `mode=ro&immutable=1` |
+| decimal | **`shopspring/decimal`** com escala explícita por campo | substitui `BigDecimal`; escala determinística por regra da NT; teste de propriedade |
+| JSON | `encoding/json` com structs fixas | ordem/omitir nulos/datas controlados; nada de `map[string]any` |
+| XML fiscal | `encoding/xml` + decoder streaming | documentos grandes; structs por tipo (NF-e, NFC-e, CT-e, BP-e, NF3e, NFS-e) |
+| OpenAPI | `openapi.yaml` versionado no repo + validação com `kin-openapi` no CI; `echo-swagger` só se precisar de UI | contrato igual ao dos Java; teste de contrato em toda resposta |
+| validação | `go-playground/validator` no binder do Echo + checagens explícitas | espelha o Bean Validation do Java, mensagens → códigos estáveis |
+| config | env vars + `config.yaml` opcional | 12-factor; sem framework |
+| log | `log/slog` (stdlib) | estruturado, sem dependência |
+| métricas | `/metrics` Prometheus (`prometheus/client_golang`) | opcional, mesmo padrão dos Java |
+| cache | LRU em memória com TTL (`hashicorp/golang-lru/v2`) | catálogo/classificação; substitui Caffeine |
+| testes | `testing` + `httptest` (Echo), golden files, `-race` | sem framework de assert obrigatório |
+| build | `Taskfile.yml` + GoReleaser | padrão dos outros repos do Leo |
+| CI | gofmt, vet, `staticcheck`, `go test -race`, matriz de builds (`rtc-regular`, `rtc-simples`, `rtc`) | garante que os três binários compilam |
+
+Echo entra como camada HTTP fina: handlers só traduzem HTTP↔`regime.Requisicao`, sem regra de negócio. Os erros de negócio saem pelo `HTTPErrorHandler` do Echo com o mesmo JSON `{codigo, mensagem, detalhes}` dos Java.
+
+## 5. O que é comum e vale unificar (evidência nos repos)
 
 | duplicado hoje | vai para |
 |---|---|
@@ -55,13 +78,13 @@ Go só compila o que é importado: `cmd/rtc-regular` importa `regular`, `cmd/rtc
 | Cache (`CacheSpecs`, `CaffeineCacheConfig`) | `internal/plataforma/cache` |
 | Config `application*.yml`, versão/offline | `internal/plataforma/config` + `internal/versao` |
 
-## 5. Contrato de API
+## 6. Contrato de API
 
 - Mesmas rotas e mesmos JSONs dos serviços Java (`/api/...`), para o `calculadora-rtc-mcp` apontar para o Go sem mudar tool nenhuma.
 - OpenAPI gerado a partir do mesmo documento servido pelos Java; teste de contrato no CI (respostas validadas contra o schema).
 - Prefixos estáveis por área (`/api/calculadora`, `/api/base-calculo`, `/api/xml`, `/api/simples`, ...) — nada de renomear campo para "arrumar".
 
-## 6. Como provar paridade (o ponto crítico)
+## 7. Como provar paridade (o ponto crítico)
 
 Reescrever cálculo tributário só se aceita com oráculo. Estratégia em três camadas:
 
@@ -71,7 +94,7 @@ Reescrever cálculo tributário só se aceita com oráculo. Estratégia em três
 
 Tudo que hoje é erro de negócio vira código estável (`REG-0xx`, `SIMPLES-0xx`), mesma forma de exceção.
 
-## 7. Ordem de migração (proposta)
+## 8. Ordem de migração (proposta)
 
 1. `catalogo` + `plataforma` + `api` esqueleto — catálogo único, health, versão.
 2. `tributo` — decimais, base de cálculo, CBS/IBS/IS, reduções, vigência.
@@ -79,7 +102,7 @@ Tudo que hoje é erro de negócio vira código estável (`REG-0xx`, `SIMPLES-0xx
 4. `regular` — o grande (55k linhas); subdividir por área (cálculo, base, XML, pedágio, dados abertos, NFS-e).
 5. Binário único `rtc`, MCP apontando para ele, serviço Java desligado (só reativado se divergência).
 
-## 8. Riscos e mitigação
+## 9. Riscos e mitigação
 
 - **Arredondamento decimal** (BigDecimal × Go): representação própria com escala explícita; testes de propriedade; diferencial obrigatório.
 - **Serialização Jackson** (ordem/omitir nulos/datas): JSON de saída montado com structs fixas e testes de contrato; nunca `map[string]any`.
@@ -87,9 +110,9 @@ Tudo que hoje é erro de negócio vira código estável (`REG-0xx`, `SIMPLES-0xx
 - **Schema do catálogo**: um único arquivo oficial; se o Simples usa menos tabelas, não copiar o banco, compartilhar o mesmo.
 - **Escopo**: DANFSe/PDF e simulador web **fora** — ficam como estão.
 
-## 9. Decisões que preciso que você aprove
+## 10. Decisões que preciso que você aprove
 
-1. Nome do repo/binários: `calculadora-rtc-go` com `rtc-regular`, `rtc-simples`, `rtc`? Ou outro nome?
+1. Nome do repo/binários: `calculadora-rtc` com `rtc-regular`, `rtc-simples`, `rtc`? Ou outro nome?
 2. Um único banco oficial para os dois (recomendado) — ok?
 3. Os dois Java ficam no ar como oráculo até paridade (recomendado) — ok?
 4. Começar pelo `simples` (menor, ganha confiança antes do regular) — ok?
