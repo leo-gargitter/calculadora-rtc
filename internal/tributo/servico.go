@@ -24,12 +24,15 @@ type Aliquota struct {
 	Percentual Decimal
 }
 
-// NovaAliquota valida e cria uma alíquota.
+// NovaAliquota valida e cria uma alíquota. A validação do limite TC 03/02 é
+// feita sobre o valor já arredondado para publicação (4 casas), de modo que um
+// valor que arredonda para 1000.00 seja rejeitado.
 func NovaAliquota(percentual Decimal) (Aliquota, error) {
 	if percentual.Sinal() < 0 {
 		return Aliquota{}, fmt.Errorf("%w: valor negativo %s", ErrAliquotaInvalida, percentual.String())
 	}
-	if err := percentual.validarDigitosInteiros(MaxInteirosTC0302); err != nil {
+	publicada := percentual.ArredondarAliquotaPublicada()
+	if err := publicada.validarDigitosInteiros(MaxInteirosTC0302); err != nil {
 		return Aliquota{}, fmt.Errorf("%w: %s", ErrAliquotaInvalida, percentual.String())
 	}
 	return Aliquota{Percentual: percentual}, nil

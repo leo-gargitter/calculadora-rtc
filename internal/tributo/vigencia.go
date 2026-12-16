@@ -21,9 +21,11 @@ func NovaCompetencia(ano, mes int) (Competencia, error) {
 	return Competencia{ano: ano, mes: mes}, nil
 }
 
-// ParseCompetencia interpreta uma competência no formato AAAA-MM.
+// ParseCompetencia interpreta uma competência no formato AAAA-MM, exigindo
+// exatamente 4 dígitos de ano e 2 dígitos de mês.
 func ParseCompetencia(texto string) (Competencia, error) {
-	if len(texto) != 7 || texto[4] != '-' {
+	if len(texto) != 7 || texto[4] != '-' ||
+		!somenteDigitos(texto[:4]) || !somenteDigitos(texto[5:]) {
 		return Competencia{}, fmt.Errorf("%w: %q", ErrCompetenciaInvalida, texto)
 	}
 	ano, err := strconv.Atoi(texto[:4])
@@ -115,9 +117,10 @@ func (c Competencia) ProximoInicio() time.Time {
 	return c.Inicio().AddDate(0, 1, 0)
 }
 
-// Fim retorna o último instante do dia final da competência em UTC.
+// Fim retorna o último instante da competência em UTC (23:59:59.999999999 do
+// último dia).
 func (c Competencia) Fim() time.Time {
-	return c.ProximoInicio().AddDate(0, 0, -1)
+	return c.ProximoInicio().Add(-time.Nanosecond)
 }
 
 // DataReferencia retorna a data inicial da competência no formato AAAA-MM-DD,

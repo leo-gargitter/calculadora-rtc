@@ -230,6 +230,14 @@ func TestAliquotaEfetivaEValor(t *testing.T) {
 	if _, err := NovaAliquota(maior); !errors.Is(err, ErrAliquotaInvalida) {
 		t.Fatalf("alíquota fora do TC 03/02: erro = %v", err)
 	}
+	arredondaParaMil, _ := DeTexto("999.99999", 5)
+	if _, err := NovaAliquota(arredondaParaMil); !errors.Is(err, ErrAliquotaInvalida) {
+		t.Fatalf("alíquota que arredonda para 1000.00: erro = %v", err)
+	}
+	limite, _ := DeTexto("999.9999", 4)
+	if aliq, err := NovaAliquota(limite); err != nil || aliq.Formatar() != "999.9999" {
+		t.Fatalf("alíquota no limite TC 03/02: %v, err=%v", aliq.Formatar(), err)
+	}
 	if _, err := NovaReducao(negativa); !errors.Is(err, ErrReducaoInvalida) {
 		t.Fatalf("redução negativa: erro = %v", err)
 	}

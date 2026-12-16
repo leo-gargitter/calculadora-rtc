@@ -30,6 +30,9 @@ func TestCompetencia(t *testing.T) {
 	if c.Fim().Format("2006-01-02") != "2026-12-31" {
 		t.Errorf("Fim() = %s", c.Fim().Format("2006-01-02"))
 	}
+	if esperado := time.Date(2026, 12, 31, 23, 59, 59, 999999999, time.UTC); !c.Fim().Equal(esperado) {
+		t.Errorf("Fim() = %s, quer %s", c.Fim().Format(time.RFC3339Nano), esperado.Format(time.RFC3339Nano))
+	}
 	if c.ProximoInicio().Format("2006-01-02") != "2027-01-01" {
 		t.Errorf("ProximoInicio() = %s", c.ProximoInicio().Format("2006-01-02"))
 	}
@@ -45,7 +48,10 @@ func TestCompetencia(t *testing.T) {
 				invalido[0], invalido[1], err, ErrCompetenciaInvalida)
 		}
 	}
-	for _, invalida := range []string{"2026-13", "2026-00", "26-01", "2026/01", "abcd-01", "", "2026-1"} {
+	for _, invalida := range []string{
+		"2026-13", "2026-00", "26-01", "2026/01", "abcd-01", "", "2026-1",
+		"2026-+1", "2026--1", "+026-01", "2026- 1", "2026-01 ",
+	} {
 		if _, err := ParseCompetencia(invalida); !errors.Is(err, ErrCompetenciaInvalida) {
 			t.Errorf("ParseCompetencia(%q) = %v, quer %v", invalida, err, ErrCompetenciaInvalida)
 		}
