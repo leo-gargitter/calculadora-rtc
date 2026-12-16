@@ -2,6 +2,7 @@ package regular
 
 import (
 	"context"
+	"encoding/json"
 	"strconv"
 	"testing"
 
@@ -36,12 +37,12 @@ func exigirCodigoErro(t *testing.T, corpo, codigo string) {
 	if e.Codigo != codigo {
 		t.Fatalf("esperava %s, obtido %s: %s", codigo, e.Codigo, e.Mensagem)
 	}
-	if e.StatusHTTP() != 422 {
-		t.Fatalf("esperava HTTP 422 para %s, obtido %d", codigo, e.StatusHTTP())
+	if e.StatusHTTP() != statusPorCodigo(codigo) {
+		t.Fatalf("esperava HTTP %d para %s, obtido %d", statusPorCodigo(codigo), codigo, e.StatusHTTP())
 	}
 }
 
-func TestValidacaoCSTDivergenteSemNomenclatura(t *testing.T) {
+func TestCSTDivergenteSemNomenclaturaIgnorado(t *testing.T) {
 	corpo := `{
 		"id":"cst-sem-ncm","versao":"1","dataHoraEmissao":"2026-01-01T09:50:05-03:00",
 		"municipio":4314902,"uf":"RS",
@@ -49,22 +50,34 @@ func TestValidacaoCSTDivergenteSemNomenclatura(t *testing.T) {
 			"numero":1,"cst":"200","cClassTrib":"000001","baseCalculo":200
 		}]
 	}`
-	exigirCodigoErro(t, corpo, "REG-006")
+	res, err := executarRegular(t, corpo)
+	if err != nil {
+		t.Fatalf("esperava sucesso como no Java, obtido erro: %v", err)
+	}
+	if res.Status != 200 || len(res.Corpo) == 0 {
+		t.Fatalf("resposta inesperada: status=%d", res.Status)
+	}
 }
 
-func TestValidacaoTributacaoRegularInformadaIndevidamente(t *testing.T) {
+func TestTributacaoRegularInformadaIndevidamenteIgnorada(t *testing.T) {
 	corpo := `{
 		"id":"trib-regular-indevido","versao":"1","dataHoraEmissao":"2026-01-01T09:50:05-03:00",
 		"municipio":4314902,"uf":"RS",
 		"itens":[{
 			"numero":1,"ncm":"24021000","cst":"000","cClassTrib":"000001","baseCalculo":200,
-			"tributacaoRegular":{"cst":"000","cClassTrib":"000001"}
+			"tributacaoRegular":{"cst":"000","cClassTrib":"000000"}
 		}]
 	}`
-	exigirCodigoErro(t, corpo, "REG-022")
+	res, err := executarRegular(t, corpo)
+	if err != nil {
+		t.Fatalf("esperava sucesso como no Java, obtido erro: %v", err)
+	}
+	if res.Status != 200 || len(res.Corpo) == 0 {
+		t.Fatalf("resposta inesperada: status=%d", res.Status)
+	}
 }
 
-func TestValidacaoImpostoSeletivoInformadoIndevidamente(t *testing.T) {
+func TestImpostoSeletivoSemIncidenciaIgnorado(t *testing.T) {
 	corpo := `{
 		"id":"is-indevido","versao":"1","dhFatoGerador":"2027-01-01T00:00:00-03:00",
 		"municipio":4314902,"uf":"RS",
@@ -76,7 +89,13 @@ func TestValidacaoImpostoSeletivoInformadoIndevidamente(t *testing.T) {
 			"aliquotasNominais":{"cbs":"8.4","ibsEstadual":"0.1","ibsMunicipal":"0.1"}
 		}]
 	}`
-	exigirCodigoErro(t, corpo, "REG-014")
+	res, err := executarRegular(t, corpo)
+	if err != nil {
+		t.Fatalf("esperava sucesso como no Java, obtido erro: %v", err)
+	}
+	if res.Status != 200 || len(res.Corpo) == 0 {
+		t.Fatalf("resposta inesperada: status=%d", res.Status)
+	}
 }
 
 func TestValidacaoNomenclaturaObrigatoriaComTpDoc(t *testing.T) {
@@ -124,10 +143,10 @@ func TestValidacaoImpostoSeletivoSemIncidenciaComGrupoIncompleto(t *testing.T) {
 			}
 		}]
 	}`
-	exigirCodigoErro(t, corpo, "REG-014")
+	exigirCodigoErro(t, corpo, "REG-004")
 }
 
-func TestValidacaoImpostoSeletivoNominalSemIncidencia(t *testing.T) {
+func TestImpostoSeletivoNominalSemIncidenciaCalcula(t *testing.T) {
 	corpo := `{
 		"id":"is-nominal-sem-incidencia","versao":"1","dhFatoGerador":"2027-01-01T00:00:00-03:00",
 		"municipio":4314902,"uf":"RS",
@@ -142,7 +161,13 @@ func TestValidacaoImpostoSeletivoNominalSemIncidencia(t *testing.T) {
 			}
 		}]
 	}`
-	exigirCodigoErro(t, corpo, "REG-014")
+	res, err := executarRegular(t, corpo)
+	if err != nil {
+		t.Fatalf("esperava sucesso como no Java, obtido erro: %v", err)
+	}
+	if res.Status != 200 || len(res.Corpo) == 0 {
+		t.Fatalf("resposta inesperada: status=%d", res.Status)
+	}
 }
 
 func TestValidacaoImpostoSeletivoNaoAdmitidoTipoDfe(t *testing.T) {
@@ -322,5 +347,37 @@ func TestTributacaoRegularComTpDoc(t *testing.T) {
 				t.Fatalf("esperava %s, obtido %s: %s", caso.codigoErr, e.Codigo, e.Mensagem)
 			}
 		})
+	}
+}
+
+func TestClassificacaoComAjusteRetornaCAL007(t *testing.T) {
+	corpo := `{
+		"id":"monofasia-620001","versao":"1","dhFatoGerador":"2027-01-01T09:50:05-03:00",
+		"municipio":4314902,"uf":"RS",
+		"itens":[{
+			"numero":1,"ncm":"27101259","cst":"620","cClassTrib":"620001","baseCalculo":200,
+			"quantidade":10,"unidade":"VN"
+		}]
+	}`
+	e := erroRegular(t, corpo)
+	if e.Codigo != "CAL-007" || e.StatusHTTP() != 422 {
+		t.Fatalf("esperava CAL-007/422, obtido %s/%d: %s", e.Codigo, e.StatusHTTP(), e.Mensagem)
+	}
+	res, err := servicoRegularTeste.Calcular(context.Background(), regime.Requisicao{
+		Operacao:     "calcularObservabilidadeRegimeGeral",
+		Corpo:        []byte(corpo),
+		TipoConteudo: "application/json",
+	})
+	if err != nil {
+		t.Fatalf("observabilidade falhou: %v", err)
+	}
+	var saida ObservabilidadeROCSaida
+	if err := json.Unmarshal(res.Corpo, &saida); err != nil {
+		t.Fatalf("json inválido: %v", err)
+	}
+	if len(saida.Objetos) != 1 || saida.Objetos[0].EstadoItem != "NAO_IMPLEMENTADO" ||
+		len(saida.Objetos[0].Erros) != 1 || saida.Objetos[0].Erros[0].Code != "CAL-007" ||
+		saida.Objetos[0].Erros[0].Pointer != "#/itens/0/cClassTrib" {
+		t.Fatalf("observabilidade inesperada: %+v", saida.Objetos)
 	}
 }

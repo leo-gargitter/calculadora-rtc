@@ -2,6 +2,7 @@ package regular
 
 import (
 	"context"
+	"fmt"
 	"strings"
 
 	"github.com/leo-gargitter/calculadora-rtc/internal/tributo"
@@ -9,14 +10,20 @@ import (
 
 func gerarMemoriaCbsIbs(ctx context.Context, s *Servico, classificacaoID int64, tratamentoID int64, data string,
 	base *tributo.Decimal, aliquota *tributo.Decimal, percentualReducao *tributo.Decimal,
-	quantidade, unidade string) (*string, error) {
+	diferimento *diferimentoInterno, quantidade, unidade string) (*string, error) {
 	fund, err := s.Catalogo.ConsultarFundamentacaoClassificacao(ctx, classificacaoID, data)
 	if err != nil {
-		return nil, novoErro("REG-008", "cClassTrib", "fundamentação legal não encontrada para a classificação")
+		return nil, novoErro("CAL-011", "", fmt.Sprintf("Fundamentação legal não encontrada para classificação tributária de id %d e data %s", classificacaoID, data))
 	}
 	trat, err := s.Catalogo.ConsultarTratamentoTributario(ctx, tratamentoID)
 	if err != nil {
-		return nil, novoErro("REG-008", "cClassTrib", "tratamento tributário não encontrado")
+		return nil, novoErro("CAL-009", "", fmt.Sprintf("Tratamento tributário com id %d não encontrado", tratamentoID))
+	}
+	percDif := decZero()
+	valDif := decZero()
+	if diferimento != nil {
+		percDif = diferimento.PDif
+		valDif = diferimento.VDif
 	}
 	valores := map[string]string{
 		"norma":                  fund.TextoCurto,
@@ -27,8 +34,8 @@ func gerarMemoriaCbsIbs(ctx context.Context, s *Servico, classificacaoID int64, 
 		"quantidade":             quantidade,
 		"unidade":                unidade,
 		"percentual_reducao":     fmtPercentualBR(decValor(percentualReducao)),
-		"percentual_diferimento": "0,00",
-		"valor_diferimento":      "0,00",
+		"percentual_diferimento": fmtPercentualBR(percDif),
+		"valor_diferimento":      fmtMoedaBR(valDif),
 		"aliquota_desoneracao":   "0,00",
 		"montante_desoneracao":   "0,00",
 	}
@@ -43,11 +50,11 @@ func gerarMemoriaIS(ctx context.Context, s *Servico, classificacaoID int64, trat
 	base, aliquotaAdValorem, aliquotaAdRem tributo.Decimal, quantidade, unidade string) (*string, error) {
 	fund, err := s.Catalogo.ConsultarFundamentacaoClassificacao(ctx, classificacaoID, data)
 	if err != nil {
-		return nil, novoErro("REG-008", "cClassTrib", "fundamentação legal não encontrada para a classificação")
+		return nil, novoErro("CAL-011", "", fmt.Sprintf("Fundamentação legal não encontrada para classificação tributária de id %d e data %s", classificacaoID, data))
 	}
 	trat, err := s.Catalogo.ConsultarTratamentoTributario(ctx, tratamentoID)
 	if err != nil {
-		return nil, novoErro("REG-008", "cClassTrib", "tratamento tributário não encontrado")
+		return nil, novoErro("CAL-009", "", fmt.Sprintf("Tratamento tributário com id %d não encontrado", tratamentoID))
 	}
 	valores := map[string]string{
 		"norma":               fund.TextoCurto,

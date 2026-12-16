@@ -51,6 +51,9 @@ func (s *Servico) processarRegular(ctx context.Context, corpo []byte) (regime.Re
 	if err != nil {
 		return regime.Resultado{}, err
 	}
+	if vs := validarBeanOperacao(&op, true); len(vs) > 0 {
+		return regime.Resultado{}, erroValidacaoRegime(vs)
+	}
 	ctxOp, err := s.prepararOperacao(ctx, &op)
 	if err != nil {
 		return regime.Resultado{}, err
@@ -91,9 +94,16 @@ func (s *Servico) processarObservabilidade(ctx context.Context, corpo []byte) (r
 	if err != nil {
 		return regime.Resultado{}, err
 	}
+	if vs := validarBeanOperacao(&op, false); len(vs) > 0 {
+		return respostaErrosGlobaisObservabilidade(s.BaseURL, detalhesValidacaoGlobais(s.BaseURL, vs))
+	}
 	ctxOp, err := s.prepararOperacao(ctx, &op)
 	if err != nil {
-		return regime.Resultado{}, err
+		var e *Erro
+		if !errors.As(err, &e) {
+			e = erroInterno(err.Error())
+		}
+		return respostaErrosGlobaisObservabilidade(s.BaseURL, []ErroDetalheSaida{detalheErroGlobal(s.BaseURL, e)})
 	}
 
 	objetos := make([]ObjetoObservabilidade, 0, len(op.Itens))
@@ -103,6 +113,12 @@ func (s *Servico) processarObservabilidade(ctx context.Context, corpo []byte) (r
 		numero := i + 1
 		if item.Numero != nil {
 			numero = *item.Numero
+		}
+		var vsItem []violacaoValidacao
+		validarItemBean(item, &vsItem)
+		if len(vsItem) > 0 {
+			objetos = append(objetos, objetoComErrosValidacao(s, i, numero, vsItem))
+			continue
 		}
 		if errVal := validarItemBasico(item); errVal != nil {
 			objetos = append(objetos, objetoComErro(s, i, numero, errVal))
@@ -151,6 +167,14 @@ func decodificarOperacao(corpo []byte) (OperacaoEntrada, error) {
 	if err := json.Unmarshal(corpo, &op); err != nil {
 		return OperacaoEntrada{}, &Erro{Codigo: "HTTP-400", Mensagem: "corpo da requisição inválido", StatusCode: http.StatusBadRequest}
 	}
+	if op.GCompraGov != nil {
+		if op.GCompraGov.TpEnteGov != nil && (*op.GCompraGov.TpEnteGov < 1 || *op.GCompraGov.TpEnteGov > 6) {
+			return OperacaoEntrada{}, &Erro{Codigo: "HTTP-400", Mensagem: "corpo da requisição inválido", StatusCode: http.StatusBadRequest}
+		}
+		if op.GCompraGov.TpOperGov != nil && (*op.GCompraGov.TpOperGov < 1 || *op.GCompraGov.TpOperGov > 5) {
+			return OperacaoEntrada{}, &Erro{Codigo: "HTTP-400", Mensagem: "corpo da requisição inválido", StatusCode: http.StatusBadRequest}
+		}
+	}
 	return op, nil
 }
 
@@ -171,7 +195,7 @@ func (s *Servico) prepararOperacao(ctx context.Context, op *OperacaoEntrada) (*c
 	}
 	data := primeiraData(op.DhFatoGerador, op.DataHoraEmissao)
 	if data == "" {
-		return nil, novoErro("REG-021", "", "A data do fato gerador é obrigatória e não foi informada na requisição.")
+		return nil, novoErro("REG-021", "", "A data do fato gerador não foi informada.")
 	}
 	if len(data) != 10 {
 		return nil, novoErro("REG-021", "", "Data do fato gerador inválida.")
@@ -181,14 +205,14 @@ func (s *Servico) prepararOperacao(ctx context.Context, op *OperacaoEntrada) (*c
 		return nil, novoErro("REG-021", "", "Data do fato gerador inválida.")
 	}
 	if op.Municipio == nil {
-		return nil, novoErro("REG-019", "", "O código do município é obrigatório.")
+		return nil, novoErro("REG-019", "", "Município não informado")
 	}
 	if *op.Municipio < 0 || *op.Municipio > 9999999 {
-		return nil, novoErro("REG-019", "municipio", "Código do município fora do intervalo permitido.")
+		return nil, novoErro("REG-019", "", fmt.Sprintf("Município de código %d não encontrado", *op.Municipio))
 	}
 	municipio, err := s.Catalogo.ConsultarMunicipioRegular(ctx, *op.Municipio)
 	if err != nil {
-		return nil, novoErro("REG-019", "", fmt.Sprintf("Município de código %d não encontrado.", *op.Municipio))
+		return nil, novoErro("REG-019", "", fmt.Sprintf("Município de código %d não encontrado", *op.Municipio))
 	}
 	ufSigla := strings.TrimSpace(op.UF)
 	var ufCodigo int64
@@ -198,7 +222,7 @@ func (s *Servico) prepararOperacao(ctx context.Context, op *OperacaoEntrada) (*c
 	} else {
 		uf, errUF := s.Catalogo.ConsultarUF(ctx, ufSigla)
 		if errUF != nil {
-			return nil, novoErro("REG-020", "", fmt.Sprintf("UF %s não encontrada.", ufSigla))
+			return nil, novoErro("REG-020", "", fmt.Sprintf("UF de sigla %s não encontrada", ufSigla))
 		}
 		if !strings.EqualFold(uf.Sigla, municipio.UFSigla) {
 			return nil, novoErro("REG-018", "", fmt.Sprintf("Município de código %d não pertence à UF de sigla %s", municipio.Codigo, uf.Sigla))
@@ -210,10 +234,10 @@ func (s *Servico) prepararOperacao(ctx context.Context, op *OperacaoEntrada) (*c
 	if op.TpDoc != nil {
 		td, errTD := s.Catalogo.ConsultarTipoDFePorTipo(ctx, int64(*op.TpDoc), data)
 		if errTD != nil {
-			return nil, novoErro("REG-028", "tpDoc", fmt.Sprintf("Tipo de documento fiscal %d não encontrado ou fora de vigência.", *op.TpDoc))
+			return nil, novoErro("REG-028", "tpDoc", fmt.Sprintf("Tipo de documento fiscal (tpDoc) de código %d não encontrado ou fora de vigência na data %s", *op.TpDoc, data))
 		}
 		if !td.PossuiTratamentoCalculadora {
-			return nil, novoErro("REG-038", "tpDoc", fmt.Sprintf("Tipo de documento fiscal %d não possui tratamento implementado.", *op.TpDoc))
+			return nil, novoErro("REG-038", "tpDoc", fmt.Sprintf("Tipo de documento fiscal (tpDoc) de código %d (%s) não possui tratamento implementado na calculadora", *op.TpDoc, td.Sigla))
 		}
 		tipoDFe = &td
 	}
@@ -225,10 +249,14 @@ func (s *Servico) prepararOperacao(ctx context.Context, op *OperacaoEntrada) (*c
 	if op.GCompraGov != nil {
 		tpEnteGov = op.GCompraGov.TpEnteGov
 		if tpEnteGov != nil && (*tpEnteGov < 1 || *tpEnteGov > 6) {
-			return nil, novoErro("REG-024", "gCompraGov.tpEnteGov", "Tipo de ente governamental inválido.")
+			e := novoErro("REG-024", "gCompraGov.tpEnteGov", "Tipo de ente governamental inválido.")
+			e.StatusCode = http.StatusBadRequest
+			return nil, e
 		}
 		if op.GCompraGov.TpOperGov != nil && (*op.GCompraGov.TpOperGov < 1 || *op.GCompraGov.TpOperGov > 5) {
-			return nil, novoErro("REG-024", "gCompraGov.tpOperGov", "Tipo de operação governamental inválido.")
+			e := novoErro("REG-024", "gCompraGov.tpOperGov", "Tipo de operação governamental inválido.")
+			e.StatusCode = http.StatusBadRequest
+			return nil, e
 		}
 		if tpEnteGov != nil {
 			texto, errR := s.Catalogo.RedutorCompraGovernamental(ctx, data)
@@ -275,6 +303,25 @@ func validarItemBasico(item *ItemEntrada) *Erro {
 	return nil
 }
 
+func objetoComErrosValidacao(s *Servico, index, numero int, vs []violacaoValidacao) ObjetoObservabilidade {
+	base := strings.TrimRight(s.BaseURL, "/")
+	detalhes := make([]ErroDetalheSaida, 0, len(vs))
+	for _, v := range vs {
+		detalhes = append(detalhes, ErroDetalheSaida{
+			Type:    fmt.Sprintf("%s/api/calculadora/observabilidade/erros?codigo=%s", base, v.codigo),
+			Title:   v.titulo,
+			Code:    v.codigo,
+			Pointer: "#/itens/" + strconv.Itoa(index) + "/" + v.campo,
+			Detail:  v.detalhe,
+		})
+	}
+	return ObjetoObservabilidade{
+		NObj:       numero,
+		EstadoItem: "INCONSISTENCIA_ENTRADA",
+		Erros:      detalhes,
+	}
+}
+
 func objetoComErro(s *Servico, index, numero int, e *Erro) ObjetoObservabilidade {
 	base := strings.TrimRight(s.BaseURL, "/")
 	codigo := e.Codigo
@@ -283,8 +330,12 @@ func objetoComErro(s *Servico, index, numero int, e *Erro) ObjetoObservabilidade
 		titulo = titulosErro[codigo]
 	}
 	pointer := "#/itens/" + strconv.Itoa(index)
-	if e.Campo != "" {
-		pointer += "/" + e.Campo
+	campo, definido := camposPadrao[e.Codigo]
+	if !definido {
+		campo = e.Campo
+	}
+	if campo != "" {
+		pointer += "/" + campo
 	}
 	detalhe := strings.Join(e.Detalhes, "; ")
 	if detalhe == "" {
@@ -347,9 +398,12 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 	item.CST = strings.TrimSpace(item.CST)
 	item.CClassTrib = strings.TrimSpace(item.CClassTrib)
 	data := ctxOp.Data
+	if ctxOp.TpDFe != nil && ctxOp.TpDFe.PermiteNCMZero && (item.NCM == "00" || item.NCM == "00000000") {
+		item.NCM = ""
+	}
 
 	if item.NCM != "" && item.NBS != "" {
-		return nil, novoErro("REG-001", "ncm", "Informe NCM ou NBS, nunca ambos.")
+		return nil, novoErro("REG-001", "", "Não é permitido informar NCM e NBS simultaneamente para um item")
 	}
 	if item.NCM != "" {
 		ok, err := s.Catalogo.ExisteNCM(ctx, item.NCM, data)
@@ -357,7 +411,7 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 			return nil, novoErro("REG-024", "ncm", "NCM inválido.")
 		}
 		if !ok {
-			return nil, novoErro("REG-002", "ncm", fmt.Sprintf("NCM %s não encontrado para a data %s", item.NCM, data))
+			return nil, novoErro("REG-002", "ncm", fmt.Sprintf("NCM de código %s não encontrada para a data %s", item.NCM, data))
 		}
 	}
 	if item.NBS != "" {
@@ -366,7 +420,7 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 			return nil, novoErro("REG-024", "nbs", "NBS inválida.")
 		}
 		if !ok {
-			return nil, novoErro("REG-003", "nbs", fmt.Sprintf("NBS %s não encontrada para a data %s", item.NBS, data))
+			return nil, novoErro("REG-003", "nbs", fmt.Sprintf("NBS de código %s não encontrada para a data %s", item.NBS, data))
 		}
 	}
 	if !textoTresDigitos(item.CST) {
@@ -374,7 +428,7 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 	}
 	okCst, errCst := s.Catalogo.PossuiCst(ctx, item.CST, catalogo.TributoCBS, data)
 	if errCst != nil || !okCst {
-		return nil, novoErro("REG-004", "cst", fmt.Sprintf("CST %s não encontrado para CBS e IBS em %s", item.CST, data))
+		return nil, novoErro("REG-004", "cst", fmt.Sprintf("Situação tributária (CST) não encontrada para código %s e data %s (CBS e IBS)", item.CST, data))
 	}
 	if !textoSeisDigitos(item.CClassTrib) {
 		return nil, novoErro("REG-024", "cClassTrib", "cClassTrib deve conter exatamente 6 dígitos.")
@@ -420,7 +474,7 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 
 	if item.ImpostoSeletivo == nil {
 		if baseItem == nil {
-			return nil, novoErro("REG-025", "baseCalculo", "A base de cálculo de CBS e IBS é obrigatória quando o grupo do Imposto Seletivo não é informado.")
+			return nil, novoErro("REG-025", "baseCalculo", "A base de cálculo de CBS e IBS deve ser informada quando o grupo do Imposto Seletivo não é informado")
 		}
 	} else {
 		impostoInf := decZero()
@@ -435,10 +489,10 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 		} else if isImpostoInf != nil {
 			esperada := isBase.Somar(impostoInf)
 			if baseItem.Cmp(esperada) != 0 {
-				return nil, novoErro("REG-026", "baseCalculo", "A base de cálculo de CBS e IBS informada difere da soma da base de cálculo do Imposto Seletivo com o Imposto Seletivo informado.")
+				return nil, novoErro("REG-026", "baseCalculo", fmt.Sprintf("A base de cálculo de CBS e IBS informada %s difere da soma da base de cálculo do Imposto Seletivo %s com o Imposto Seletivo informado %s", baseItem.String(), isBase.String(), impostoInf.String()))
 			}
 		} else if baseItem.Cmp(*isBase) < 0 {
-			return nil, novoErro("REG-027", "baseCalculo", "A base de cálculo de CBS e IBS informada é menor que a base de cálculo do Imposto Seletivo.")
+			return nil, novoErro("REG-027", "baseCalculo", fmt.Sprintf("A base de cálculo de CBS e IBS informada %s é menor que a base de cálculo do Imposto Seletivo %s", baseItem.String(), isBase.String()))
 		}
 	}
 
@@ -446,15 +500,15 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 	classePrincipal, err := s.Catalogo.ConsultarClassificacaoRegular(ctx, item.CClassTrib, catalogo.TributoCBS, data)
 	if err != nil {
 		if errors.Is(err, catalogo.ErrNaoEncontrado) {
-			return nil, novoErro("REG-005", "cClassTrib", fmt.Sprintf("Classificação tributária %s não encontrada para %s", item.CClassTrib, data))
+			return nil, novoErro("REG-005", "cClassTrib", fmt.Sprintf("Classificação tributária não encontrada para código %s e data %s (CBS e IBS)", item.CClassTrib, data))
 		}
 		return nil, erroInterno("falha ao consultar classificação tributária")
 	}
-	if classePrincipal.CST != item.CST {
-		return nil, novoErro("REG-006", "cClassTrib", fmt.Sprintf("Classificação tributária %s não vinculada ao CST %s", item.CClassTrib, item.CST))
+	if (item.NCM != "" || item.NBS != "") && classePrincipal.CST != item.CST {
+		return nil, novoErro("REG-006", "cClassTrib", fmt.Sprintf("Classificação tributária (cClassTrib) de código %s não está vinculada à situação tributária (CST) de código %s (CBS e IBS)", item.CClassTrib, item.CST))
 	}
 
-	if err := s.validarAliquotasNominais(item, classePrincipal, ctxOp.Ano, data); err != nil {
+	if err := s.validarAliquotasNominais(ctx, item, ctxOp.Ano, data); err != nil {
 		return nil, err
 	}
 
@@ -471,11 +525,9 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 	tcEfetivo := tcPrincipal
 	ttEfetivo := ttPrincipal
 	temDesoneracao := false
-	memoriaClasseID := classePrincipal.ID
-	memoriaTratamentoID := ttPrincipal.ID
 	if tcPrincipal.ExigeDesoneracao {
 		if item.TributacaoRegular == nil {
-			return nil, novoErro("REG-009", "tributacaoRegular", "O grupo de tributação regular é obrigatório para a situação tributária selecionada.")
+			return nil, novoErro("REG-009", "tributacaoRegular", fmt.Sprintf("Dados da tributação regular devem ser informados para cClassTrib %s e CST %s", item.CClassTrib, item.CST))
 		}
 		regular := item.TributacaoRegular
 		regular.CST = strings.TrimSpace(regular.CST)
@@ -486,12 +538,12 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 		classeDesoneracao, errCL := s.Catalogo.ConsultarClassificacaoRegular(ctx, regular.CClassTrib, catalogo.TributoCBS, data)
 		if errCL != nil {
 			if errors.Is(errCL, catalogo.ErrNaoEncontrado) {
-				return nil, novoErro("REG-005", "tributacaoRegular/cClassTrib", fmt.Sprintf("Classificação tributária %s não encontrada para %s", regular.CClassTrib, data))
+				return nil, novoErro("REG-005", "cClassTrib", fmt.Sprintf("Classificação tributária não encontrada para código %s e data %s (CBS e IBS)", regular.CClassTrib, data))
 			}
 			return nil, erroInterno("falha ao consultar classificação de tributação regular")
 		}
-		if classeDesoneracao.CST != regular.CST {
-			return nil, novoErro("REG-006", "tributacaoRegular/cClassTrib", fmt.Sprintf("Classificação tributária %s não vinculada ao CST %s", regular.CClassTrib, regular.CST))
+		if (item.NCM != "" || item.NBS != "") && classeDesoneracao.CST != regular.CST {
+			return nil, novoErro("REG-006", "cClassTrib", fmt.Sprintf("Classificação tributária (cClassTrib) de código %s não está vinculada à situação tributária (CST) de código %s (CBS e IBS)", regular.CClassTrib, regular.CST))
 		}
 		if err := s.validarVinculoTipoDFe(ctx, ctxOp.TpDFe, classeDesoneracao, data, "tributacaoRegular/cClassTrib"); err != nil {
 			return nil, err
@@ -501,7 +553,7 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 			return nil, errT
 		}
 		if tcDesoneracao.Incompativel {
-			return nil, novoErro("REG-010", "tributacaoRegular/cClassTrib", "A classificação tributária informada é incompatível com a situação de suspensão aplicada ao item.")
+			return nil, novoErro("REG-010", "tributacaoRegular/cClassTrib", fmt.Sprintf("Classificação tributária (cClassTrib) %s e situação tributária (CST) %s incompatíveis com suspensão", regular.CClassTrib, regular.CST))
 		}
 		classeEfetiva = classeDesoneracao
 		tcEfetivo = tcDesoneracao
@@ -515,31 +567,20 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 			classeRegular, errCL := s.Catalogo.ConsultarClassificacaoRegular(ctx, regular.CClassTrib, catalogo.TributoCBS, data)
 			if errCL != nil {
 				if errors.Is(errCL, catalogo.ErrNaoEncontrado) || errors.Is(errCL, catalogo.ErrEntradaInvalida) {
-					return nil, novoErro("REG-005", "tributacaoRegular/cClassTrib", fmt.Sprintf("Classificação tributária %s não encontrada para %s", regular.CClassTrib, data))
+					return nil, novoErro("REG-005", "cClassTrib", fmt.Sprintf("Classificação tributária não encontrada para código %s e data %s (CBS e IBS)", regular.CClassTrib, data))
 				}
 				return nil, erroInterno("falha ao consultar classificação de tributação regular")
 			}
-			if err := s.validarVinculoTipoDFe(ctx, ctxOp.TpDFe, classeRegular, data, "tributacaoRegular/cClassTrib"); err != nil {
+			if err := s.validarVinculoTipoDFe(ctx, ctxOp.TpDFe, classeRegular, data, "cClassTrib"); err != nil {
 				return nil, err
 			}
 		}
-		return nil, novoErro("REG-022", "tributacaoRegular", "O grupo de tributação regular foi informado, mas a situação tributária selecionada não o exige.")
 	}
+	memoriaClasseID := classePrincipal.ID
+	memoriaTratamentoID := ttPrincipal.ID
 
 	if err := s.validarNomenclatura(ctx, item, classeEfetiva, ctxOp.TpDFe, data); err != nil {
 		return nil, err
-	}
-
-	// Sem tpDoc, a ausência de incidência do IS já caracteriza o grupo
-	// informado indevidamente, sem depender dos demais campos do grupo.
-	if item.ImpostoSeletivo != nil && ctxOp.TpDFe == nil {
-		incidencia, errInc := s.existeIncidenciaIS(ctx, item, data)
-		if errInc != nil {
-			return nil, errInc
-		}
-		if !incidencia {
-			return nil, novoErro("REG-014", "impostoSeletivo", "Os dados do Imposto Seletivo foram informados, mas a classificação tributária selecionada não prevê incidência.")
-		}
 	}
 
 	// Imposto Seletivo.
@@ -556,17 +597,17 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 		}
 		okIS, errIS := s.Catalogo.PossuiCst(ctx, isEntrada.CST, catalogo.TributoIS, data)
 		if errIS != nil || !okIS {
-			return nil, novoErro("REG-004", "impostoSeletivo.cst", fmt.Sprintf("CST %s não encontrado para Imposto Seletivo em %s", isEntrada.CST, data))
+			return nil, novoErro("REG-004", "cst", fmt.Sprintf("Situação tributária (CST) não encontrada para código %s e data %s (Imposto Seletivo)", isEntrada.CST, data))
 		}
 		clIS, errCL := s.Catalogo.ConsultarClassificacaoRegular(ctx, isEntrada.CClassTrib, catalogo.TributoIS, data)
 		if errCL != nil {
 			if errors.Is(errCL, catalogo.ErrNaoEncontrado) {
-				return nil, novoErro("REG-005", "impostoSeletivo.cClassTrib", fmt.Sprintf("Classificação tributária %s não encontrada para Imposto Seletivo em %s", isEntrada.CClassTrib, data))
+				return nil, novoErro("REG-005", "cClassTrib", fmt.Sprintf("Classificação tributária não encontrada para código %s e data %s (Imposto Seletivo)", isEntrada.CClassTrib, data))
 			}
 			return nil, erroInterno("falha ao consultar classificação do Imposto Seletivo")
 		}
 		if clIS.CST != isEntrada.CST {
-			return nil, novoErro("REG-006", "impostoSeletivo.cClassTrib", fmt.Sprintf("Classificação tributária %s não vinculada ao CST %s", isEntrada.CClassTrib, isEntrada.CST))
+			return nil, novoErro("REG-006", "cClassTrib", fmt.Sprintf("Classificação tributária (cClassTrib) de código %s não está vinculada à situação tributária (CST) de código %s (Imposto Seletivo)", isEntrada.CClassTrib, isEntrada.CST))
 		}
 		classeIS = &clIS
 	}
@@ -582,7 +623,7 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 			campo = "NBS"
 			valor = item.NBS
 		}
-		return nil, novoErro("REG-032", "impostoSeletivo", fmt.Sprintf("O tipo de documento fiscal %d não admite Imposto Seletivo para %s %s.", ctxOp.TpDFe.Tipo, campo, valor))
+		return nil, novoErro("REG-032", "impostoSeletivo", fmt.Sprintf("O tipo de documento fiscal (tpDoc) %d não admite Imposto Seletivo, exigido para %s de código %s", ctxOp.TpDFe.Tipo, campo, valor))
 	}
 	isModel = modelo
 	if isModel == nil && ctxOp.Ano >= 2027 && incidenciaIS {
@@ -595,10 +636,13 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 			}
 			return nil, novoErro("REG-013", "impostoSeletivo", fmt.Sprintf("Dados do Imposto Seletivo devem ser informados para %s %s e data %s", strings.ToUpper(campo), valor, data))
 		}
-		return nil, novoErro("REG-035", "impostoSeletivo", "A NCM/NBS possui incidência do Imposto Seletivo, mas a alíquota ainda não foi definida em lei e não foi informada pelo usuário.")
-	}
-	if !incidenciaIS && item.ImpostoSeletivo != nil {
-		return nil, novoErro("REG-014", "impostoSeletivo", "Os dados do Imposto Seletivo foram informados, mas a classificação tributária selecionada não prevê incidência.")
+		campo := "NCM"
+		valor := item.NCM
+		if strings.TrimSpace(valor) == "" {
+			campo = "NBS"
+			valor = item.NBS
+		}
+		return nil, novoErro("REG-035", "aliquotasNominais/impostoSeletivo", fmt.Sprintf("A alíquota do Imposto Seletivo deve ser informada em aliquotasNominais.impostoSeletivo para %s %s e data %s, pois ainda não foi definida em lei", campo, valor, data))
 	}
 	if isModel != nil {
 		if item.ImpostoSeletivo == nil {
@@ -611,15 +655,23 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 			return nil, novoErro("REG-013", "impostoSeletivo", fmt.Sprintf("Dados do Imposto Seletivo devem ser informados para %s %s e data %s", strings.ToUpper(campo), valor, data))
 		}
 		if isModel.AliquotaAdRem != nil {
-			if isQtd == nil || isQtd.Sinal() <= 0 {
-				return nil, novoErro("REG-024", "impostoSeletivo.quantidade", "A quantidade do Imposto Seletivo deve ser maior do que zero para alíquota ad rem.")
+			if isQtd == nil {
+				return nil, novoErro("REG-023", "", "A quantidade do Imposto Seletivo deve ser informada para alíquota ad rem")
+			}
+			if isQtd.Sinal() <= 0 {
+				return nil, novoErro("REG-023", "", "A quantidade do Imposto Seletivo deve ser maior do que zero para alíquota ad rem")
 			}
 			if strings.TrimSpace(item.ImpostoSeletivo.Unidade) == "" {
-				return nil, novoErro("REG-024", "impostoSeletivo.unidade", "A unidade de medida do Imposto Seletivo deve ser informada para alíquota ad rem.")
+				return nil, novoErro("REG-023", "", "A unidade de medida do Imposto Seletivo deve ser informada para alíquota ad rem")
 			}
 		}
+		if qItem, errQ := item.Quantidade.Decimal(); errQ != nil {
+			return nil, novoErro("REG-024", "quantidade", "Quantidade inválida.")
+		} else if qItem.Sinal() <= 0 {
+			return nil, novoErro("REG-023", "", "A quantidade do item deve ser maior do que zero")
+		}
 		if classeIS == nil {
-			return nil, novoErro("REG-005", "impostoSeletivo.cClassTrib", "Classificação tributária do Imposto Seletivo não encontrada.")
+			return nil, novoErro("REG-005", "cClassTrib", "Classificação tributária não encontrada para Imposto Seletivo")
 		}
 		tc, tt, errT := s.tratamentoDaClassificacao(ctx, classeIS.ID, data)
 		if errT != nil {
@@ -694,7 +746,7 @@ func (s *Servico) validarVinculoTipoDFe(ctx context.Context, tipoDFe *catalogo.T
 		return erroInterno("falha ao validar vínculo com tipo de documento")
 	}
 	if !vinculada {
-		return novoErro("REG-029", campo, fmt.Sprintf("Classificação tributária %s não vinculada ao tipo de documento %d", classe.Codigo, tipoDFe.Tipo))
+		return novoErro("REG-029", "cClassTrib", fmt.Sprintf("Classificação Tributária de código %s não vinculada ao tipo de documento fiscal (tpDoc) %d (CBS e IBS)", classe.Codigo, tipoDFe.Tipo))
 	}
 	return nil
 }
@@ -703,33 +755,37 @@ func (s *Servico) tratamentoDaClassificacao(ctx context.Context, classificacaoID
 	tc, err := s.Catalogo.ConsultarTratamentoClassificacao(ctx, classificacaoID, data)
 	if err != nil {
 		if errors.Is(err, catalogo.ErrNaoEncontrado) {
-			return nil, nil, novoErro("REG-008", "cClassTrib", "Não foi encontrado tratamento de classificação tributária para os parâmetros informados.")
+			return nil, nil, novoErro("REG-008", "cClassTrib", fmt.Sprintf("Tratamento tributário não encontrado para classificação tributária com id %d e data %s", classificacaoID, data))
 		}
 		return nil, nil, erroInterno("falha ao consultar tratamento de classificação")
 	}
 	tt, err := s.Catalogo.ConsultarTratamentoTributario(ctx, tc.TratamentoID)
 	if err != nil {
 		if errors.Is(err, catalogo.ErrNaoEncontrado) {
-			return nil, nil, novoErro("REG-008", "cClassTrib", "Não foi encontrado tratamento tributário para a classificação.")
+			return nil, nil, novoErro("CAL-009", "", fmt.Sprintf("Tratamento tributário com id %d não encontrado", tc.TratamentoID))
 		}
 		return nil, nil, erroInterno("falha ao consultar tratamento tributário")
 	}
 	return &tc, &tt, nil
 }
 
-func (s *Servico) validarAliquotasNominais(item *ItemEntrada, classe catalogo.ClassificacaoRegular, ano int, data string) error {
+func (s *Servico) validarAliquotasNominais(ctx context.Context, item *ItemEntrada, ano int, data string) error {
 	if ano < 2027 {
 		if informouAliquotasNominais(item.AliquotasNominais) {
-			return novoErro("REG-036", "aliquotasNominais", "As alíquotas nominais não podem ser informadas para fato gerador anterior a 01/01/2027.")
+			return novoErro("REG-036", "aliquotasNominais", "As alíquotas nominais não podem ser informadas para operações com fato gerador anterior a 01/01/2027, pois a calculadora resolve as alíquotas vigentes")
 		}
 		return nil
 	}
-	if !classe.IndGIBSCBS {
+	st, err := s.Catalogo.ConsultarSituacaoTributariaRegular(ctx, item.CST, catalogo.TributoCBS, data)
+	if err != nil {
+		return nil
+	}
+	if !st.IndGIBSCBS {
 		return nil
 	}
 	a := item.AliquotasNominais
 	if a == nil || a.CBS == nil || a.IBSEstadual == nil || a.IBSMunicipal == nil {
-		return novoErro("REG-037", "aliquotasNominais", "As alíquotas nominais (cbs, ibsEstadual e ibsMunicipal) devem ser informadas para fato gerador a partir de 01/01/2027.")
+		return novoErro("REG-037", "aliquotasNominais", "As alíquotas nominais (os três campos cbs, ibsEstadual e ibsMunicipal) devem ser informadas para operações com fato gerador a partir de 01/01/2027")
 	}
 	return nil
 }
@@ -762,14 +818,14 @@ func (s *Servico) validarNomenclatura(ctx context.Context, item *ItemEntrada, cl
 		return erroInterno("falha ao verificar anexo NCM")
 	}
 	if temNCM {
-		return novoErro("REG-015", "ncm", "O código NCM deve ser informado com todos os dígitos (completo) para a operação solicitada.")
+		return novoErro("REG-015", "ncm", "NCM completo não informado")
 	}
 	temNBS, err := s.Catalogo.TemAnexoNBS(ctx, classe.ID, data)
 	if err != nil {
 		return erroInterno("falha ao verificar anexo NBS")
 	}
 	if temNBS {
-		return novoErro("REG-016", "nbs", "O código NBS deve ser informado com todos os dígitos (completo) para a operação solicitada.")
+		return novoErro("REG-016", "nbs", "NBS completo não informado")
 	}
 	return nil
 }
@@ -783,30 +839,30 @@ func (s *Servico) validarNomenclaturaTipoDFe(ctx context.Context, item *ItemEntr
 	switch resultado {
 	case "NCM", "EXCECAO_NCM":
 		if item.NBS != "" {
-			return novoErro("REG-030", "nbs", fmt.Sprintf("NBS incompatível com o tipo de documento %s", tipoDFe.Sigla))
+			return novoErro("REG-030", "", fmt.Sprintf("NBS não permitida para a Classificação Tributária de código %s no tipo de documento %s", classe.Codigo, tipoDFe.Sigla))
 		}
 		if len(item.NCM) != 8 {
-			return novoErro("REG-015", "ncm", "O código NCM deve ser informado com todos os dígitos (completo) para a operação solicitada.")
+			return novoErro("REG-015", "ncm", "NCM completo não informado")
 		}
 		return s.validarNCMAplicavel(ctx, item.NCM, classe, data)
 	case "NBS", "EXCECAO_NBS":
 		if item.NCM != "" {
-			return novoErro("REG-030", "ncm", fmt.Sprintf("NCM incompatível com o tipo de documento %s", tipoDFe.Sigla))
+			return novoErro("REG-030", "", fmt.Sprintf("NCM não permitida para a Classificação Tributária de código %s no tipo de documento %s", classe.Codigo, tipoDFe.Sigla))
 		}
 		if len(item.NBS) != 9 {
-			return novoErro("REG-016", "nbs", "O código NBS deve ser informado com todos os dígitos (completo) para a operação solicitada.")
+			return novoErro("REG-016", "nbs", "NBS completo não informado")
 		}
 		return s.validarNBSAplicavel(ctx, item.NBS, classe, data)
 	case "MISTO":
 		if item.NCM != "" {
 			if len(item.NCM) != 8 {
-				return novoErro("REG-015", "ncm", "O código NCM deve ser informado com todos os dígitos (completo) para a operação solicitada.")
+				return novoErro("REG-015", "ncm", "NCM completo não informado")
 			}
 			return s.validarNCMAplicavel(ctx, item.NCM, classe, data)
 		}
 		if item.NBS != "" {
 			if len(item.NBS) != 9 {
-				return novoErro("REG-016", "nbs", "O código NBS deve ser informado com todos os dígitos (completo) para a operação solicitada.")
+				return novoErro("REG-016", "nbs", "NBS completo não informado")
 			}
 			return s.validarNBSAplicavel(ctx, item.NBS, classe, data)
 		}
@@ -890,7 +946,7 @@ func (s *Servico) validarNCMAplicavel(ctx context.Context, ncm string, classe ca
 		return nil
 	}
 	if len(ncm) != 8 {
-		return novoErro("REG-015", "ncm", "O código NCM deve ser informado com todos os dígitos (completo) para a operação solicitada.")
+		return novoErro("REG-015", "ncm", "NCM completo não informado")
 	}
 	aplicavel, err := s.Catalogo.NCMAplicavel(ctx, ncm, classe.ID, data)
 	if err != nil {
@@ -911,7 +967,7 @@ func (s *Servico) validarNBSAplicavel(ctx context.Context, nbs string, classe ca
 		return nil
 	}
 	if len(nbs) != 9 {
-		return novoErro("REG-016", "nbs", "O código NBS deve ser informado com todos os dígitos (completo) para a operação solicitada.")
+		return novoErro("REG-016", "nbs", "NBS completo não informado")
 	}
 	aplicavel, err := s.Catalogo.NBSAplicavel(ctx, nbs, classe.ID, data)
 	if err != nil {

@@ -320,10 +320,14 @@ func (s *Servico) calcularCbsIbs(ctx context.Context, item *ItemEntrada, classe 
 	ufCodigo, municipioCodigo int64, tributoID int64, temTributacaoRegular bool, impostoSeletivoCalculado tributo.Decimal,
 	baseCalculoInformada, impostoSeletivoInformado, pRedutor tributo.Decimal, tpEnteGov *int) (*resultadoCbsIbs, error) {
 	if tt == nil || tc == nil {
-		return nil, novoErro("REG-008", "cClassTrib", "Tratamento tributário não encontrado.")
+		return nil, novoErro("CAL-009", "", "Tratamento tributário não encontrado.")
 	}
 	if tt.PossuiAjuste {
-		return nil, novoErro("REG-023", "cClassTrib", fmt.Sprintf("Classificação tributária %s com ajuste ainda não implementada.", classe.Codigo))
+		return nil, novoErro("CAL-007", "cClassTrib", fmt.Sprintf("A classificação tributária %s ainda não possui tratamento tributário implementado na Calculadora. Essa funcionalidade está prevista no roadmap e será disponibilizada em versão futura.", classe.Codigo))
+	}
+	st, errSt := s.Catalogo.ConsultarSituacaoTributariaRegular(ctx, item.CST, tributoID, data)
+	if errSt != nil {
+		return nil, erroInterno("falha ao consultar situação tributária")
 	}
 	possuiPercentualReducao := tt.PossuiPercentualReducao
 	percentualReducao := decZero()
@@ -345,7 +349,7 @@ func (s *Servico) calcularCbsIbs(ctx context.Context, item *ItemEntrada, classe 
 			}
 		}
 		if !encontrado {
-			return nil, novoErro("REG-023", "cClassTrib", fmt.Sprintf("Percentual de redução não encontrado para a classificação %s e tributo %d em %s", classe.Codigo, tributoID, data))
+			return nil, novoErro("CAL-010", "", fmt.Sprintf("Percentual de redução não encontrado para classificação tributária com id %d e data %s", classe.ID, data))
 		}
 	}
 
@@ -461,9 +465,9 @@ func (s *Servico) calcularCbsIbs(ctx context.Context, item *ItemEntrada, classe 
 			valorAliquota = &z
 		}
 	case "Alíquotas Combinadas (Ad Valorem e Ad Rem)":
-		return nil, novoErro("REG-023", "cClassTrib", "Tipo de alíquota combinada ainda não implementado.")
+		// O serviço Java não implementa este tipo: segue com alíquota nula.
 	default:
-		return nil, novoErro("REG-023", "cClassTrib", fmt.Sprintf("Tipo de alíquota desconhecido: %s", tipoAliquota))
+		return nil, novoErro("CAL-006", "", fmt.Sprintf("Tipo de alíquota (%s) desconhecido para cClassTrib %s e CST %s", tipoAliquota, classe.Codigo, item.CST))
 	}
 
 	vars0 := mapaVariaveisBase()
@@ -668,7 +672,7 @@ func (s *Servico) calcularCbsIbs(ctx context.Context, item *ItemEntrada, classe 
 		resultadoTributoDevido = &rDev
 	}
 
-	if !classe.IndGIBSCBS {
+	if !st.IndGIBSCBS {
 		return nil, nil
 	}
 
@@ -767,7 +771,7 @@ func (s *Servico) buscarAliquotaPadrao(ctx context.Context, tributoID, ufCodigo,
 	a, err := s.Catalogo.ConsultarAliquotaPadrao(ctx, tributoID, uf, mun, data)
 	if err != nil {
 		if errors.Is(err, catalogo.ErrNaoEncontrado) {
-			return tributo.Decimal{}, novoErro("REG-023", "cClassTrib", fmt.Sprintf("Alíquota padrão do tributo %d não encontrada em %s", tributoID, data))
+			return tributo.Decimal{}, novoErro("CAL-001", "", fmt.Sprintf("Alíquota de referencia ou padrão não encontrada para o tributo com id %d, UF %d, município %d e data %s", tributoID, ufCodigo, municipioCodigo, data))
 		}
 		return tributo.Decimal{}, erroInterno("falha ao consultar alíquota padrão")
 	}
@@ -788,20 +792,20 @@ func (s *Servico) buscarAliquotaPadrao(ctx context.Context, tributoID, ufCodigo,
 	case "DECRESCIMO":
 		res := referencia.Subtrair(propria)
 		if res.Sinal() < 0 {
-			return tributo.Decimal{}, novoErro("REG-023", "cClassTrib", "Alíquota aplicável negativa.")
+			return tributo.Decimal{}, novoErro("CAL-005", "", "Alíquota aplicável resultante não pode ter valor negativo")
 		}
 		return pctParaFracao(res), nil
 	case "SUBSTITUICAO":
 		return pctParaFracao(propria), nil
 	default:
-		return tributo.Decimal{}, novoErro("REG-023", "cClassTrib", "Forma de aplicação de alíquota não suportada.")
+		return tributo.Decimal{}, novoErro("CAL-005", "", "Forma de aplicação da alíquota própria não tratada")
 	}
 }
 
 func (s *Servico) buscarAliquotaReferencia(ctx context.Context, tributoID int64, data string) (tributo.Decimal, error) {
 	a, err := s.Catalogo.ConsultarAliquotaReferencia(ctx, tributoID, data)
 	if err != nil {
-		return tributo.Decimal{}, novoErro("REG-023", "cClassTrib", fmt.Sprintf("Alíquota de referência do tributo %d não encontrada em %s", tributoID, data))
+		return tributo.Decimal{}, novoErro("CAL-003", "", fmt.Sprintf("Alíquota de referência não encontrada para o tributo com id %d e data %s", tributoID, data))
 	}
 	d, err := decTexto(a.Valor)
 	if err != nil {
@@ -827,7 +831,7 @@ func (s *Servico) buscarAliquotaUniformeSetorial(ctx context.Context, item *Item
 	}
 	reg, err := s.Catalogo.ConsultarAliquotaAdValoremPorClassificacao(ctx, tributoID, classificacaoID, data)
 	if err != nil || reg.Valor == nil || strings.TrimSpace(*reg.Valor) == "" {
-		return tributo.Decimal{}, novoErro("REG-023", "cClassTrib", fmt.Sprintf("Alíquota uniforme setorial não encontrada em %s", data))
+		return tributo.Decimal{}, novoErro("REG-023", "", fmt.Sprintf("Alíquota uniforme setorial não encontrada em %s", data))
 	}
 	d, errP := decTexto(*reg.Valor)
 	if errP != nil {
@@ -839,7 +843,7 @@ func (s *Servico) buscarAliquotaUniformeSetorial(ctx context.Context, item *Item
 func (s *Servico) buscarAliquotaFixa(ctx context.Context, tributoID, classificacaoID int64, data string) (tributo.Decimal, error) {
 	reg, err := s.Catalogo.ConsultarAliquotaAdValoremPorClassificacao(ctx, tributoID, classificacaoID, data)
 	if err != nil || reg.Valor == nil || strings.TrimSpace(*reg.Valor) == "" {
-		return tributo.Decimal{}, novoErro("REG-023", "cClassTrib", fmt.Sprintf("Alíquota fixa não encontrada em %s", data))
+		return tributo.Decimal{}, novoErro("REG-023", "", fmt.Sprintf("Alíquota fixa não encontrada em %s", data))
 	}
 	d, errP := decTexto(*reg.Valor)
 	if errP != nil {
@@ -1163,7 +1167,11 @@ func (s *Servico) montarMemoriaCbsIbs(ctx context.Context, classeID, tratamentoI
 				red = &v
 			}
 		}
-		return gerarMemoriaCbsIbs(ctx, s, classeID, tratamentoID, data, &baseCalc, aliquota, red, quantidadeTexto, item.Unidade)
+		var dif *diferimentoInterno
+		if r != nil {
+			dif = r.GrupoDiferimento
+		}
+		return gerarMemoriaCbsIbs(ctx, s, classeID, tratamentoID, data, &baseCalc, aliquota, red, dif, quantidadeTexto, item.Unidade)
 	}
 	cbsMem, err := gerar(cbs)
 	if err != nil {

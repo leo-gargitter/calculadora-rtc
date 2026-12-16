@@ -400,6 +400,60 @@ func (c *Catalogo) PossuiCst(ctx context.Context, cst string, tributoID int64, d
 		)`, cst, tributoID, data, data, data)
 }
 
+// ConsultarSituacaoTributariaRegular busca a situação tributária pelo CST,
+// vinculada ao tributo informado e vigente na data.
+func (c *Catalogo) ConsultarSituacaoTributariaRegular(ctx context.Context, cst string, tributoID int64, data string) (SituacaoTributaria, error) {
+	if err := c.validarPronto(); err != nil {
+		return SituacaoTributaria{}, err
+	}
+	if err := validarData(data); err != nil {
+		return SituacaoTributaria{}, err
+	}
+	cst = strings.TrimSpace(cst)
+	if _, err := validarCodigoNumerico("cst", cst); err != nil {
+		return SituacaoTributaria{}, err
+	}
+	if err := validarTributoID(tributoID); err != nil {
+		return SituacaoTributaria{}, err
+	}
+	var st SituacaoTributaria
+	var gIBS, gMono, gRed, gDif, gTransf, gZFM, gAjuste int
+	var inicio, fim string
+	err := c.db.QueryRowContext(ctx, `
+		SELECT st.SITR_ID, st.SITR_CD, st.SITR_DESCRICAO,
+		       COALESCE(st.SITR_IND_GIBSCBS,0), COALESCE(st.SITR_IND_GIBSCBSMONO,0),
+		       COALESCE(st.SITR_IND_GRED,0), COALESCE(st.SITR_IND_GDIF,0),
+		       COALESCE(st.SITR_IND_GTRANSFCRED,0), COALESCE(st.SITR_IND_GCREDPRESIBSZFM,0),
+		       COALESCE(st.SITR_IND_GAJUSTECOMPET,0),
+		       substr(st.SITR_INICIO_VIGENCIA, 1, 10), COALESCE(NULLIF(substr(st.SITR_FIM_VIGENCIA, 1, 10), ''), '')
+		FROM SITUACAO_TRIBUTARIA st
+		JOIN TRIBUTO_SITUACAO_TRIBUTARIA tst ON tst.TRST_SITR_ID = st.SITR_ID
+		JOIN TRIBUTO tb ON tb.TBTO_ID = tst.TRST_TBTO_ID
+		WHERE st.SITR_CD = ? AND tb.TBTO_ID = ?
+		  AND ? BETWEEN substr(tst.TRST_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(tst.TRST_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
+		  AND ? BETWEEN substr(st.SITR_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(st.SITR_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
+		  AND ? BETWEEN substr(tb.TBTO_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(tb.TBTO_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
+		ORDER BY st.SITR_ID DESC
+		LIMIT 1`, cst, tributoID, data, data, data).
+		Scan(&st.ID, &st.Codigo, &st.Descricao, &gIBS, &gMono, &gRed, &gDif,
+			&gTransf, &gZFM, &gAjuste, &inicio, &fim)
+	if errors.Is(err, sql.ErrNoRows) {
+		return SituacaoTributaria{}, fmt.Errorf("%w: CST %s (tributo %d) não vigente em %s", ErrNaoEncontrado, cst, tributoID, data)
+	}
+	if err != nil {
+		return SituacaoTributaria{}, erroConsulta("consultar situação tributária regular", err)
+	}
+	st.IndGIBSCBS = gIBS != 0
+	st.IndGIBSCBSMono = gMono != 0
+	st.IndGRed = gRed != 0
+	st.IndGDif = gDif != 0
+	st.IndGTransfCred = gTransf != 0
+	st.IndGCredPresIBSZFM = gZFM != 0
+	st.IndGAjusteCompet = gAjuste != 0
+	st.Vigencia = Vigencia{Inicio: inicio, Fim: fim}
+	return st, nil
+}
+
 // RedutorCompraGovernamental devolve o valor do redutor vigente na data.
 func (c *Catalogo) RedutorCompraGovernamental(ctx context.Context, data string) (string, error) {
 	if err := c.validarPronto(); err != nil {
