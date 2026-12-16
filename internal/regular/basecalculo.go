@@ -245,7 +245,10 @@ type basesUnificadasExatas struct {
 	Avisos []string
 }
 
-func calcularBasesUnificadasExatas(componentes *ComponentesBaseCalculoInput, ano int, natureza *naturezaBase, tipoDocumento int) basesUnificadasExatas {
+func calcularBasesUnificadasExatas(componentes *ComponentesBaseCalculoInput, ano int, natureza *naturezaBase, tipoDocumento int) (basesUnificadasExatas, error) {
+	if err := parseComponentesUnificados(componentes); err != nil {
+		return basesUnificadasExatas{}, err
+	}
 	valores := componentes.valores()
 	z := decZero()
 	var rgSoma, rgSub, isSoma, isSub, snSoma, snSub = z, z, z, z, z, z
@@ -253,9 +256,14 @@ func calcularBasesUnificadasExatas(componentes *ComponentesBaseCalculoInput, ano
 	for _, elemento := range elementosBase {
 		var valor *tributo.Decimal
 		if p := valores[elemento.tag]; p != nil {
-			if d, err := p.Decimal(); err == nil {
-				valor = &d
+			d, err := p.Decimal()
+			if err != nil {
+				return basesUnificadasExatas{}, erroCampoInvalidoFmt("Campo %s inválido", elemento.tag)
 			}
+			if d.Sinal() < 0 {
+				return basesUnificadasExatas{}, erroCampoInvalidoFmt("Campo %s não pode ser negativo", elemento.tag)
+			}
+			valor = &d
 		}
 		if !elemento.ativo(ano, natureza, tipoDocumento) {
 			if valor != nil && valor.Sinal() != 0 {
@@ -294,7 +302,7 @@ func calcularBasesUnificadasExatas(componentes *ComponentesBaseCalculoInput, ano
 		IS:     isSoma.Subtrair(isSub),
 		SN:     snSoma.Subtrair(snSub),
 		Avisos: avisos,
-	}
+	}, nil
 }
 
 type baseCalculoUnificadaSaida struct {
@@ -396,10 +404,10 @@ func (s *Servico) processarBaseUnificada(corpo []byte) (regime.Resultado, error)
 	if err != nil {
 		return regime.Resultado{}, err
 	}
-	if err := parseComponentesUnificados(&entrada.ComponentesBaseCalculoInput); err != nil {
+	bases, err := calcularBasesUnificadasExatas(&entrada.ComponentesBaseCalculoInput, int(*entrada.AnoFatoGerador), natureza, tipoDocumento)
+	if err != nil {
 		return regime.Resultado{}, err
 	}
-	bases := calcularBasesUnificadasExatas(&entrada.ComponentesBaseCalculoInput, int(*entrada.AnoFatoGerador), natureza, tipoDocumento)
 	saida := baseCalculoUnificadaSaida{
 		BaseRG: NumeroJSON(bases.RG.Arredondar(2).String()),
 		BaseIS: NumeroJSON(bases.IS.Arredondar(2).String()),
@@ -927,7 +935,7 @@ func (s *Servico) processarBaseUnificadaNfse(corpo []byte) (regime.Resultado, er
 	}
 
 	var baseSNExata *tributo.Decimal
-	if !opSN.baseSNInaplicavel() && regAp != nil {
+	if !opSN.baseSNInaplicavel() && regAp != nil && regAp.isCalculaBaseSN() {
 		var base tributo.Decimal
 		if situacao == situacaoLocacao {
 			vTotOper, _ := parseTextoOpcional(loc.VTotOper, "vTotOper")
@@ -937,7 +945,7 @@ func (s *Servico) processarBaseUnificadaNfse(corpo []byte) (regime.Resultado, er
 			base = vServ.Subtrair(vDescIncond)
 		}
 		base = base.Subtrair(vCalcAjuste)
-		if situacao == situacaoSalaoParceiro && regAp.isCalculaBaseSN() {
+		if situacao == situacaoSalaoParceiro {
 			base = base.Subtrair(somaProfissional)
 		}
 		baseSNExata = &base
@@ -1000,7 +1008,14 @@ func (s *Servico) validarBaseCalculoComComponentes(op *OperacaoEntrada, item *It
 		n := naturezaServico
 		natureza = &n
 	}
-	bases := calcularBasesUnificadasExatas(item.GComponentesBC, ctxOp.Ano, natureza, tipoDocumento)
+	bases, errBase := calcularBasesUnificadasExatas(item.GComponentesBC, ctxOp.Ano, natureza, tipoDocumento)
+	if errBase != nil {
+		detalhe := "Componentes de base de cálculo inválidos."
+		if e, ok := errBase.(*Erro); ok && len(e.Detalhes) > 0 {
+			detalhe = e.Detalhes[0]
+		}
+		return novoErro("REG-024", "gComponentesBC", detalhe)
+	}
 	if item.ImpostoSeletivo != nil {
 		if bases.IS.Sinal() < 0 {
 			return novoErro("REG-023", "impostoSeletivo.baseCalculo", "A base de cálculo do Imposto Seletivo calculada a partir dos componentes é negativa")

@@ -224,6 +224,11 @@ func TestBaseUnificadaNfseCenarios(t *testing.T) {
 			`{"anoFatoGerador":2027,"opSimpNac":"3","situacao":"comum","regApIBSCBSSN":"1","vServ":"100","vDescIncond":"10"}`,
 			`{"baseRG":90.00,"baseSN":90.00,"avisos":[],"erros":[]}`,
 		},
+		{
+			"optante_reg_ap3_sem_base_sn",
+			`{"anoFatoGerador":2026,"opSimpNac":"3","situacao":"comum","regApIBSCBSSN":"3","vServ":"500","vDescIncond":"20","vISSQN":"15","vPIS":"0.65","vCOFINS":"3.00"}`,
+			`{"baseRG":461.35,"baseSN":null,"avisos":[],"erros":[]}`,
+		},
 	}
 	for _, caso := range casos {
 		t.Run(caso.nome, func(t *testing.T) {
@@ -283,6 +288,74 @@ func TestRegimeGeralComponentesBaseInconsistente(t *testing.T) {
 	}
 	if !strings.Contains(strings.Join(e.Detalhes, ""), "850.00") {
 		t.Fatalf("detalhe inesperado: %v", e.Detalhes)
+	}
+}
+
+func TestBaseUnificadaComponentesInvalidos(t *testing.T) {
+	casos := []struct {
+		nome  string
+		corpo string
+		parte string
+	}{
+		{
+			"decimal_invalido",
+			`{"anoFatoGerador":2026,"tipoDocumento":55,"natureza":"BEM","vProd":"abc"}`,
+			"Campo vProd inválido",
+		},
+		{
+			"decimal_negativo",
+			`{"anoFatoGerador":2026,"tipoDocumento":55,"natureza":"BEM","vProd":-10}`,
+			"Campo vProd não pode ser negativo",
+		},
+	}
+	for _, caso := range casos {
+		t.Run(caso.nome, func(t *testing.T) {
+			_, err := executarOperacaoRegular(t, "calcularBaseUnificada", caso.corpo)
+			if err == nil {
+				t.Fatal("esperava erro")
+			}
+			e, ok := err.(*Erro)
+			if !ok || e.Codigo != "REG-024" || e.StatusHTTP() != 400 {
+				t.Fatalf("erro inesperado: %#v", err)
+			}
+			if !strings.Contains(strings.Join(e.Detalhes, ""), caso.parte) {
+				t.Fatalf("detalhe %q não contém %q", e.Detalhes, caso.parte)
+			}
+		})
+	}
+}
+
+func TestRegimeGeralComponentesBaseInvalidos(t *testing.T) {
+	casos := []struct {
+		nome       string
+		componente string
+		parte      string
+	}{
+		{"decimal_invalido", `"vProd":"abc"`, "Campo vProd inválido"},
+		{"decimal_negativo", `"vProd":-10`, "Campo vProd não pode ser negativo"},
+	}
+	for _, caso := range casos {
+		t.Run(caso.nome, func(t *testing.T) {
+			corpo := `{
+				"id":"comp-inv","versao":"0.0.1","dataHoraEmissao":"2026-01-01T09:50:05-03:00",
+				"municipio":4314902,"uf":"RS","tpDoc":55,
+				"itens":[{
+					"numero":1,"ncm":"24021000","cst":"000","cClassTrib":"000001",
+					"gComponentesBC":{` + caso.componente + `}
+				}]
+			}`
+			_, err := executarOperacaoRegular(t, "calcularRegimeGeral", corpo)
+			if err == nil {
+				t.Fatal("esperava erro")
+			}
+			e, ok := err.(*Erro)
+			if !ok || e.Codigo != "REG-024" || e.StatusHTTP() != 422 {
+				t.Fatalf("erro inesperado: %#v", err)
+			}
+			if !strings.Contains(strings.Join(e.Detalhes, ""), caso.parte) {
+				t.Fatalf("detalhe %q não contém %q", e.Detalhes, caso.parte)
+			}
+		})
 	}
 }
 
