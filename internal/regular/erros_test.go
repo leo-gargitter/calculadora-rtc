@@ -29,3 +29,25 @@ func TestStatusPorCodigoAlinhaCatalogo(t *testing.T) {
 		t.Fatalf("CAL-999: esperado 500, obtido %d", obtido)
 	}
 }
+
+func TestTodosCodigosEmitidosEstaoNoCatalogo(t *testing.T) {
+	codigos := map[string]string{}
+	for codigo, titulo := range titulosErro {
+		codigos[codigo] = titulo
+	}
+	for codigo, titulo := range titulosValidacao {
+		codigos[codigo] = titulo
+	}
+	for codigo, titulo := range codigos {
+		descricao, ok := erros.Buscar(codigo)
+		if !ok {
+			t.Fatalf("código emitido pelo regular ausente do catálogo: %s", codigo)
+		}
+		if descricao.Titulo != titulo {
+			t.Fatalf("código %s: título do catálogo %q difere do emitido %q", codigo, descricao.Titulo, titulo)
+		}
+		if descricao.Status != statusPorCodigo(codigo) {
+			t.Fatalf("código %s: status do catálogo %d difere do emitido %d", codigo, descricao.Status, statusPorCodigo(codigo))
+		}
+	}
+}

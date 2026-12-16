@@ -14,7 +14,8 @@ func TestCatalogoEstavel(t *testing.T) {
 	}
 	visto := make(map[string]bool, len(descricoes))
 	for i, d := range descricoes {
-		if !strings.HasPrefix(d.Codigo, "REG-") && !strings.HasPrefix(d.Codigo, "SIMPLES-") {
+		if !strings.HasPrefix(d.Codigo, "REG-") && !strings.HasPrefix(d.Codigo, "SIMPLES-") &&
+			!strings.HasPrefix(d.Codigo, "CAL-") && !strings.HasPrefix(d.Codigo, "VAL-") {
 			t.Fatalf("prefixo inválido: %q", d.Codigo)
 		}
 		if visto[d.Codigo] {
@@ -37,6 +38,8 @@ func TestCatalogoEstavel(t *testing.T) {
 	for _, codigo := range []string{
 		"REG-001", "REG-020", "REG-038", "REG-090", "REG-099",
 		"SIMPLES-001", "SIMPLES-051", "SIMPLES-090", "SIMPLES-099", "SIMPLES-999",
+		"CAL-001", "CAL-007", "CAL-012", "CAL-999",
+		"VAL-000", "VAL-001", "VAL-015",
 	} {
 		if !visto[codigo] {
 			t.Fatalf("código obrigatório ausente: %q", codigo)
