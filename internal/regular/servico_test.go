@@ -2,6 +2,7 @@ package regular
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"github.com/leo-gargitter/calculadora-rtc/internal/regime"
@@ -118,5 +119,49 @@ func TestClassificacaoMonofasicaNaoBloqueadaPorAjuste(t *testing.T) {
 	}`
 	if _, err := executarOperacaoRegular(t, "calcularRegimeGeral", corpo); err != nil {
 		t.Fatalf("classificação monofásica não deve ser bloqueada pelo ajuste: %v", err)
+	}
+}
+
+func TestValidacaoImpostoSeletivoNaoAdmitidoPorTipoDocumento(t *testing.T) {
+	corpo := `{
+		"id":"cte-is-2027","versao":"1","dhFatoGerador":"2027-01-01T09:50:05-03:00",
+		"municipio":4314902,"uf":"RS","tpDoc":57,
+		"itens":[{
+			"numero":1,"ncm":"24021000","cst":"000","cClassTrib":"000001","baseCalculo":200,
+			"quantidade":1,"unidade":"VN",
+			"impostoSeletivo":{
+				"cst":"000","cClassTrib":"000001","baseCalculo":200,
+				"quantidade":1,"unidade":"VN","impostoInformado":0
+			},
+			"aliquotasNominais":{
+				"cbs":8.4,"ibsEstadual":0.05,"ibsMunicipal":0.05,
+				"impostoSeletivo":{"adValorem":13,"adRem":21.3}
+			}
+		}]
+	}`
+	exigirCodigoErro(t, corpo, "REG-032")
+}
+
+func TestValidacaoImpostoSeletivoAdmitidoEmNFeENFCe(t *testing.T) {
+	for _, tpDoc := range []int{55, 65} {
+		corpo := fmt.Sprintf(`{
+			"id":"nfe-is-2027","versao":"1","dhFatoGerador":"2027-01-01T09:50:05-03:00",
+			"municipio":4314902,"uf":"RS","tpDoc":%d,
+			"itens":[{
+				"numero":1,"ncm":"24021000","cst":"000","cClassTrib":"000001","baseCalculo":200,
+				"quantidade":1,"unidade":"VN",
+				"impostoSeletivo":{
+					"cst":"000","cClassTrib":"000001","baseCalculo":200,
+					"quantidade":1,"unidade":"VN","impostoInformado":0
+				},
+				"aliquotasNominais":{
+					"cbs":8.4,"ibsEstadual":0.05,"ibsMunicipal":0.05,
+					"impostoSeletivo":{"adValorem":13,"adRem":21.3}
+				}
+			}]
+		}`, tpDoc)
+		if _, err := executarOperacaoRegular(t, "calcularRegimeGeral", corpo); err != nil {
+			t.Fatalf("tpDoc %d deve admitir Imposto Seletivo: %v", tpDoc, err)
+		}
 	}
 }

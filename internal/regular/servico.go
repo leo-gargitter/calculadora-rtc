@@ -580,6 +580,15 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 		return nil, errModelo
 	}
 	isModel = modelo
+	if ctxOp.TpDFe != nil && !impostoSeletivoAplicavelTipoDFe(ctxOp.TpDFe.Sigla) && isModel != nil {
+		nomenclatura := "NBS"
+		codigo := item.NBS
+		if strings.TrimSpace(item.NCM) != "" {
+			nomenclatura = "NCM"
+			codigo = item.NCM
+		}
+		return nil, novoErro("REG-032", "impostoSeletivo", fmt.Sprintf("O tipo de documento fiscal (tpDoc) %d não admite Imposto Seletivo, exigido para %s de código %s", ctxOp.TpDFe.Tipo, nomenclatura, codigo))
+	}
 	if isModel == nil && ctxOp.Ano >= 2027 && incidenciaIS {
 		if item.ImpostoSeletivo == nil {
 			campo := "ncm"
@@ -921,6 +930,15 @@ func (s *Servico) validarNBSAplicavel(ctx context.Context, nbs string, classe ca
 func normalizarSigla(sigla string) string {
 	r := strings.NewReplacer(" ", "", "-", "", "_", "")
 	return strings.ToUpper(r.Replace(sigla))
+}
+
+func impostoSeletivoAplicavelTipoDFe(sigla string) bool {
+	switch normalizarSigla(sigla) {
+	case "NFE", "NFCE":
+		return true
+	default:
+		return false
+	}
 }
 
 func textoTresDigitos(v string) bool {
