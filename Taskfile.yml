@@ -41,6 +41,16 @@ tasks:
     cmds:
       - go test -race -count=1 ./...
 
+  slo:
+    desc: Valida a cobertura do catálogo de SLO por endpoint
+    cmds:
+      - go test -count=1 -run TestSLO ./internal/api ./internal/plataforma/servidor
+
+  bench:
+    desc: Executa os benchmarks por endpoint (mesmos casos do CI)
+    cmds:
+      - go test -run '^$' -bench Benchmark -benchmem -benchtime=50x ./internal/api ./internal/plataforma/servidor
+
   diferencial:
     desc: Executa o harness diferencial Go x Java (curado + gerado) e grava o relatório
     cmds:
@@ -61,4 +71,6 @@ tasks:
       - vet
       - staticcheck
       - test
+      - slo
+      - bench
       - build

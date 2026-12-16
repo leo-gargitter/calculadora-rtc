@@ -40,3 +40,30 @@ jobs:
           go build -trimpath -o /tmp/rtc-regular ./cmd/rtc-regular
           go build -trimpath -o /tmp/rtc-simples ./cmd/rtc-simples
           go build -trimpath -o /tmp/rtc ./cmd/rtc
+
+  benchmarks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache: true
+
+      - name: SLO por endpoint (cobertura do catálogo)
+        run: go test -count=1 -run TestSLO ./internal/api ./internal/plataforma/servidor
+
+      - name: Benchmarks por endpoint
+        run: |
+          go test -run '^$' -bench Benchmark -benchmem -benchtime=50x ./internal/api ./internal/plataforma/servidor | tee /tmp/benchmarks.txt
+
+      - name: Publicar benchmarks
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmarks
+          path: /tmp/benchmarks.txt
+          if-no-files-found: warn
