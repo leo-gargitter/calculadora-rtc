@@ -450,7 +450,7 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 		}
 		return nil, erroInterno("falha ao consultar classificação tributária")
 	}
-	if (item.NCM != "" || item.NBS != "") && classePrincipal.CST != item.CST {
+	if classePrincipal.CST != item.CST {
 		return nil, novoErro("REG-006", "cClassTrib", fmt.Sprintf("Classificação tributária %s não vinculada ao CST %s", item.CClassTrib, item.CST))
 	}
 
@@ -458,12 +458,12 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 		return nil, err
 	}
 
-	if err := s.validarNomenclatura(ctx, item, classePrincipal, ctxOp.TpDFe, data); err != nil {
+	tcPrincipal, ttPrincipal, err := s.tratamentoDaClassificacao(ctx, classePrincipal.ID, data)
+	if err != nil {
 		return nil, err
 	}
 
-	tcPrincipal, ttPrincipal, err := s.tratamentoDaClassificacao(ctx, classePrincipal.ID, data)
-	if err != nil {
+	if err := s.validarVinculoTipoDFe(ctx, ctxOp.TpDFe, classePrincipal, data, "cClassTrib"); err != nil {
 		return nil, err
 	}
 
@@ -490,10 +490,10 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 			}
 			return nil, erroInterno("falha ao consultar classificação de tributação regular")
 		}
-		if (item.NCM != "" || item.NBS != "") && classeDesoneracao.CST != regular.CST {
+		if classeDesoneracao.CST != regular.CST {
 			return nil, novoErro("REG-006", "tributacaoRegular/cClassTrib", fmt.Sprintf("Classificação tributária %s não vinculada ao CST %s", regular.CClassTrib, regular.CST))
 		}
-		if err := s.validarNomenclatura(ctx, item, classeDesoneracao, ctxOp.TpDFe, data); err != nil {
+		if err := s.validarVinculoTipoDFe(ctx, ctxOp.TpDFe, classeDesoneracao, data, "tributacaoRegular/cClassTrib"); err != nil {
 			return nil, err
 		}
 		tcDesoneracao, ttDesoneracao, errT := s.tratamentoDaClassificacao(ctx, classeDesoneracao.ID, data)
@@ -507,21 +507,27 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 		tcEfetivo = tcDesoneracao
 		ttEfetivo = ttDesoneracao
 		temDesoneracao = true
-	} else if item.TributacaoRegular != nil && ctxOp.TpDFe != nil {
-		if _, errCL := s.Catalogo.ConsultarClassificacaoRegular(ctx, item.TributacaoRegular.CClassTrib, catalogo.TributoCBS, data); errCL == nil {
-			vinculada, _ := s.Catalogo.TipoDFeClassificacaoVinculada(ctx, classeEfetiva.ID, ctxOp.TpDFe.ID, data)
-			_ = vinculada
+	} else if item.TributacaoRegular != nil {
+		regular := item.TributacaoRegular
+		regular.CST = strings.TrimSpace(regular.CST)
+		regular.CClassTrib = strings.TrimSpace(regular.CClassTrib)
+		if ctxOp.TpDFe != nil {
+			classeRegular, errCL := s.Catalogo.ConsultarClassificacaoRegular(ctx, regular.CClassTrib, catalogo.TributoCBS, data)
+			if errCL != nil {
+				if errors.Is(errCL, catalogo.ErrNaoEncontrado) || errors.Is(errCL, catalogo.ErrEntradaInvalida) {
+					return nil, novoErro("REG-005", "tributacaoRegular/cClassTrib", fmt.Sprintf("Classificação tributária %s não encontrada para %s", regular.CClassTrib, data))
+				}
+				return nil, erroInterno("falha ao consultar classificação de tributação regular")
+			}
+			if err := s.validarVinculoTipoDFe(ctx, ctxOp.TpDFe, classeRegular, data, "tributacaoRegular/cClassTrib"); err != nil {
+				return nil, err
+			}
 		}
+		return nil, novoErro("REG-022", "tributacaoRegular", "O grupo de tributação regular foi informado, mas a situação tributária selecionada não o exige.")
 	}
 
-	if ctxOp.TpDFe != nil {
-		vinculada, errV := s.Catalogo.TipoDFeClassificacaoVinculada(ctx, classeEfetiva.ID, ctxOp.TpDFe.ID, data)
-		if errV != nil {
-			return nil, erroInterno("falha ao validar vínculo com tipo de documento")
-		}
-		if !vinculada {
-			return nil, novoErro("REG-029", "cClassTrib", fmt.Sprintf("Classificação tributária %s não vinculada ao tipo de documento %d", classeEfetiva.Codigo, ctxOp.TpDFe.Tipo))
-		}
+	if err := s.validarNomenclatura(ctx, item, classeEfetiva, ctxOp.TpDFe, data); err != nil {
+		return nil, err
 	}
 
 	// Imposto Seletivo.
@@ -569,6 +575,9 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 			return nil, novoErro("REG-013", "impostoSeletivo", fmt.Sprintf("Dados do Imposto Seletivo devem ser informados para %s %s e data %s", strings.ToUpper(campo), valor, data))
 		}
 		return nil, novoErro("REG-035", "impostoSeletivo", "A NCM/NBS possui incidência do Imposto Seletivo, mas a alíquota ainda não foi definida em lei e não foi informada pelo usuário.")
+	}
+	if isModel == nil && !incidenciaIS && item.ImpostoSeletivo != nil {
+		return nil, novoErro("REG-014", "impostoSeletivo", "Os dados do Imposto Seletivo foram informados, mas a classificação tributária selecionada não prevê incidência.")
 	}
 	if isModel != nil {
 		if item.ImpostoSeletivo == nil {
@@ -655,6 +664,20 @@ func (s *Servico) processarItem(ctx context.Context, op *OperacaoEntrada, item *
 	return &TributosOut{IS: isSaida, IBSCBS: ibscbs}, nil
 }
 
+func (s *Servico) validarVinculoTipoDFe(ctx context.Context, tipoDFe *catalogo.TipoDFe, classe catalogo.ClassificacaoRegular, data, campo string) error {
+	if tipoDFe == nil {
+		return nil
+	}
+	vinculada, err := s.Catalogo.TipoDFeClassificacaoVinculada(ctx, classe.ID, tipoDFe.ID, data)
+	if err != nil {
+		return erroInterno("falha ao validar vínculo com tipo de documento")
+	}
+	if !vinculada {
+		return novoErro("REG-029", campo, fmt.Sprintf("Classificação tributária %s não vinculada ao tipo de documento %d", classe.Codigo, tipoDFe.Tipo))
+	}
+	return nil
+}
+
 func (s *Servico) tratamentoDaClassificacao(ctx context.Context, classificacaoID int64, data string) (*catalogo.TratamentoClassificacao, *catalogo.TratamentoTributario, error) {
 	tc, err := s.Catalogo.ConsultarTratamentoClassificacao(ctx, classificacaoID, data)
 	if err != nil {
@@ -705,20 +728,7 @@ func informouAliquotasNominais(a *AliquotasNominaisInput) bool {
 
 func (s *Servico) validarNomenclatura(ctx context.Context, item *ItemEntrada, classe catalogo.ClassificacaoRegular, tipoDFe *catalogo.TipoDFe, data string) error {
 	if tipoDFe != nil {
-		sigla := normalizarSigla(tipoDFe.Sigla)
-		if sigla == "NFSE" && item.NCM != "" {
-			return novoErro("REG-030", "ncm", fmt.Sprintf("NCM incompatível com o tipo de documento %s", tipoDFe.Sigla))
-		}
-		if (sigla == "NFE" || sigla == "NFCE") && item.NBS != "" {
-			return novoErro("REG-030", "nbs", fmt.Sprintf("NBS incompatível com o tipo de documento %s", tipoDFe.Sigla))
-		}
-		if item.NCM != "" {
-			return s.validarNCMAplicavel(ctx, item.NCM, classe, data)
-		}
-		if item.NBS != "" {
-			return s.validarNBSAplicavel(ctx, item.NBS, classe, data)
-		}
-		return nil
+		return s.validarNomenclaturaTipoDFe(ctx, item, classe, tipoDFe, data)
 	}
 	if item.NCM != "" {
 		return s.validarNCMAplicavel(ctx, item.NCM, classe, data)
@@ -741,6 +751,113 @@ func (s *Servico) validarNomenclatura(ctx context.Context, item *ItemEntrada, cl
 		return novoErro("REG-016", "nbs", "O código NBS deve ser informado com todos os dígitos (completo) para a operação solicitada.")
 	}
 	return nil
+}
+
+func (s *Servico) validarNomenclaturaTipoDFe(ctx context.Context, item *ItemEntrada, classe catalogo.ClassificacaoRegular, tipoDFe *catalogo.TipoDFe, data string) error {
+	sigla := normalizarSigla(tipoDFe.Sigla)
+	resultado, err := s.determinarNomenclaturaTipoDFe(ctx, classe, tipoDFe, sigla, data)
+	if err != nil {
+		return err
+	}
+	switch resultado {
+	case "NCM", "EXCECAO_NCM":
+		if item.NBS != "" {
+			return novoErro("REG-030", "nbs", fmt.Sprintf("NBS incompatível com o tipo de documento %s", tipoDFe.Sigla))
+		}
+		if len(item.NCM) != 8 {
+			return novoErro("REG-015", "ncm", "O código NCM deve ser informado com todos os dígitos (completo) para a operação solicitada.")
+		}
+		return s.validarNCMAplicavel(ctx, item.NCM, classe, data)
+	case "NBS", "EXCECAO_NBS":
+		if item.NCM != "" {
+			return novoErro("REG-030", "ncm", fmt.Sprintf("NCM incompatível com o tipo de documento %s", tipoDFe.Sigla))
+		}
+		if len(item.NBS) != 9 {
+			return novoErro("REG-016", "nbs", "O código NBS deve ser informado com todos os dígitos (completo) para a operação solicitada.")
+		}
+		return s.validarNBSAplicavel(ctx, item.NBS, classe, data)
+	case "MISTO":
+		if item.NCM != "" {
+			if len(item.NCM) != 8 {
+				return novoErro("REG-015", "ncm", "O código NCM deve ser informado com todos os dígitos (completo) para a operação solicitada.")
+			}
+			return s.validarNCMAplicavel(ctx, item.NCM, classe, data)
+		}
+		if item.NBS != "" {
+			if len(item.NBS) != 9 {
+				return novoErro("REG-016", "nbs", "O código NBS deve ser informado com todos os dígitos (completo) para a operação solicitada.")
+			}
+			return s.validarNBSAplicavel(ctx, item.NBS, classe, data)
+		}
+		return novoErro("REG-033", "", fmt.Sprintf("A Classificação Tributária de código %s exige NCM ou NBS completo para o tipo de documento %s", classe.Codigo, tipoDFe.Sigla))
+	default:
+		if item.NCM == "" && item.NBS == "" {
+			return nil
+		}
+		if sigla == "NFSE" {
+			if item.NCM != "" {
+				return novoErro("REG-030", "ncm", fmt.Sprintf("NCM incompatível com o tipo de documento %s", tipoDFe.Sigla))
+			}
+			return nil
+		}
+		if sigla == "NFE" || sigla == "NFCE" {
+			if item.NBS != "" {
+				return novoErro("REG-030", "nbs", fmt.Sprintf("NBS incompatível com o tipo de documento %s", tipoDFe.Sigla))
+			}
+			return nil
+		}
+		if item.NCM != "" {
+			return s.validarNCMAplicavel(ctx, item.NCM, classe, data)
+		}
+		return s.validarNBSAplicavel(ctx, item.NBS, classe, data)
+	}
+}
+
+func (s *Servico) determinarNomenclaturaTipoDFe(ctx context.Context, classe catalogo.ClassificacaoRegular, tipoDFe *catalogo.TipoDFe, sigla, data string) (string, error) {
+	compativel, err := s.Catalogo.TipoDFeClassificacaoVinculada(ctx, classe.ID, tipoDFe.ID, data)
+	if err != nil {
+		return "", erroInterno("falha ao validar vínculo com tipo de documento")
+	}
+	if !compativel {
+		return "SEM", nil
+	}
+	if classe.Codigo == "200038" || classe.Codigo == "515001" {
+		switch sigla {
+		case "NFE", "NFCE":
+			return "EXCECAO_NCM", nil
+		case "NFSE":
+			return "EXCECAO_NBS", nil
+		default:
+			return "SEM", nil
+		}
+	}
+	temNCM, err := s.Catalogo.TemAnexoNCM(ctx, classe.ID, data)
+	if err != nil {
+		return "", erroInterno("falha ao verificar anexo NCM")
+	}
+	temNBS, err := s.Catalogo.TemAnexoNBS(ctx, classe.ID, data)
+	if err != nil {
+		return "", erroInterno("falha ao verificar anexo NBS")
+	}
+	if (sigla == "NFE" || sigla == "NFCE") && !temNCM {
+		return "SEM", nil
+	}
+	if sigla == "NFSE" {
+		switch {
+		case temNCM && temNBS:
+			return "MISTO", nil
+		case temNCM:
+			return "NCM", nil
+		case temNBS:
+			return "NBS", nil
+		default:
+			return "SEM", nil
+		}
+	}
+	if sigla == "NFE" || sigla == "NFCE" {
+		return "NCM", nil
+	}
+	return "SEM", nil
 }
 
 func (s *Servico) validarNCMAplicavel(ctx context.Context, ncm string, classe catalogo.ClassificacaoRegular, data string) error {
