@@ -517,3 +517,56 @@ func (c *Catalogo) ClassificacaoTributariaSimplesNaoImplementada(ctx context.Con
 	}
 	return total > 0, nil
 }
+
+// VinculoTpDocAtividade é um vínculo vigente entre atividade e tipo de
+// documento fiscal.
+type VinculoTpDocAtividade struct {
+	AtividadeID int64
+	TpDoc       int
+}
+
+// ListarVinculosTpDocVigentes devolve os vínculos vigentes na data entre
+// atividades e tipos de documento fiscal.
+func (c *Catalogo) ListarVinculosTpDocVigentes(ctx context.Context, data string) ([]VinculoTpDocAtividade, error) {
+	if err := c.validarPronto(); err != nil {
+		return nil, err
+	}
+	if err := validarData(data); err != nil {
+		return nil, err
+	}
+	rows, err := c.db.QueryContext(ctx, `
+		SELECT t.TDAS_ATSN_ID, td.TPDF_TIPO
+		FROM TIPO_DFE_ATIVIDADE_SIMPLES_NACIONAL t
+		JOIN TIPO_DFE td ON td.TPDF_ID = t.TDAS_TPDF_ID
+		  AND ? BETWEEN substr(td.TPDF_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(td.TPDF_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
+		WHERE ? BETWEEN substr(t.TDAS_INICIO_VIGENCIA, 1, 10) AND COALESCE(NULLIF(substr(t.TDAS_FIM_VIGENCIA, 1, 10), ''), '`+fimAberto+`')
+		ORDER BY t.TDAS_ATSN_ID ASC, td.TPDF_TIPO ASC`, data, data)
+	if err != nil {
+		return nil, erroConsulta("listar vínculos de atividades com tipos de DF-e", err)
+	}
+	defer rows.Close()
+	out := make([]VinculoTpDocAtividade, 0)
+	for rows.Next() {
+		var v VinculoTpDocAtividade
+		if err := rows.Scan(&v.AtividadeID, &v.TpDoc); err != nil {
+			return nil, erroConsulta("ler vínculo de atividade com tipo de DF-e", err)
+		}
+		out = append(out, v)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, erroConsulta("percorrer vínculos de atividades com tipos de DF-e", err)
+	}
+	return out, nil
+}
+
+// ContarTiposDfePorTipo conta linhas de TIPO_DFE com o TPDF_TIPO informado.
+func (c *Catalogo) ContarTiposDfePorTipo(ctx context.Context, tipo int) (int, error) {
+	if err := c.validarPronto(); err != nil {
+		return 0, err
+	}
+	var total int
+	if err := c.db.QueryRowContext(ctx, `SELECT COUNT(1) FROM TIPO_DFE WHERE TPDF_TIPO = ?`, tipo).Scan(&total); err != nil {
+		return 0, erroConsulta("contar tipos de DF-e por tipo", err)
+	}
+	return total, nil
+}

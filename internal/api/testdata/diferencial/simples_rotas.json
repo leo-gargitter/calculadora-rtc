@@ -1,0 +1,46 @@
+[
+  {
+    "nome": "versao",
+    "metodo": "GET",
+    "caminho": "/api/versao",
+    "parametros": {},
+    "resposta": {
+      "versaoApp": "1.0.2",
+      "versaoDb": "V0074",
+      "descricaoVersaoDb": "Ajusta as vigências das tabelas CLASSIF_NBS_INDOP_LC e INDICADOR_OPERACAO_IBS_CBS.",
+      "dataVersaoDb": "2026-11-26",
+      "arquivoDb": "calculadora-pro.db",
+      "ambiente": "offline"
+    }
+  },
+  {
+    "nome": "erro_simples",
+    "metodo": "GET",
+    "caminho": "/api/calculadora/observabilidade/simples-nacional/erros",
+    "parametros": {
+      "codigo": "VSN-001"
+    },
+    "resposta": {
+      "codigo": "VSN-001",
+      "titulo": "Base de cálculo do Simples ausente",
+      "descricao": "A base de cálculo do Simples Nacional é obrigatória e não foi informada."
+    }
+  },
+  {
+    "nome": "versao_status",
+    "metodo": "GET",
+    "caminho": "/api/versao/status",
+    "parametros": {},
+    "resposta": {
+      "aplicacaoAtualizada": false,
+      "dbAtualizada": true,
+      "dataDbAtualizada": true,
+      "versaoAplicacaoLocal": "1.0.2",
+      "versaoAplicacaoRemota": "1.7.3-a286b4b3",
+      "versaoDbLocal": "V0074",
+      "versaoDbRemota": "V0074",
+      "dataDbLocal": "2026-11-26",
+      "dataDbRemota": "2026-11-26"
+    }
+  }
+]

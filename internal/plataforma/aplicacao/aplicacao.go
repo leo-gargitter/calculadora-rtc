@@ -20,10 +20,13 @@ import (
 
 // Opcoes descreve o serviço a subir e o registro de rotas específicas.
 type Opcoes struct {
-	Servico         string
-	Regular         regime.Regime
-	Simples         regime.Regime
-	ConfigurarRotas func(*echo.Echo)
+	Servico           string
+	Regular           regime.Regime
+	Simples           regime.Regime
+	CatalogoVersao    string
+	CatalogoDescricao string
+	CatalogoData      string
+	ConfigurarRotas   func(*echo.Echo)
 }
 
 // Executar carrega config, monta logger/métricas/telemetria/servidor e roda até o contexto encerrar.
@@ -65,10 +68,16 @@ func Executar(ctx context.Context, opcoes Opcoes) error {
 	if err != nil {
 		return err
 	}
+	consultaRemota := versao.NovaConsultaHTTP(cfg.VersaoURL)
 	api.Registrar(srv.Echo(), api.Opcoes{
-		Servico: cfg.Servico,
-		Regular: opcoes.Regular,
-		Simples: opcoes.Simples,
+		Servico:              cfg.Servico,
+		Regular:              opcoes.Regular,
+		Simples:              opcoes.Simples,
+		CatalogoVersao:       opcoes.CatalogoVersao,
+		CatalogoDescricao:    opcoes.CatalogoDescricao,
+		CatalogoData:         opcoes.CatalogoData,
+		ConsultaVersaoRemota: consultaRemota.Consultar,
+		Logger:               logger,
 	})
 	if opcoes.ConfigurarRotas != nil {
 		opcoes.ConfigurarRotas(srv.Echo())

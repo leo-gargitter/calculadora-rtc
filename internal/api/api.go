@@ -3,8 +3,10 @@
 package api
 
 import (
+	"context"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"os"
 	"strings"
@@ -19,9 +21,14 @@ import (
 
 // Opcoes reúne os regimes plugados e o serviço que está subindo.
 type Opcoes struct {
-	Servico string
-	Regular regime.Regime
-	Simples regime.Regime
+	Servico              string
+	Regular              regime.Regime
+	Simples              regime.Regime
+	CatalogoVersao       string
+	CatalogoDescricao    string
+	CatalogoData         string
+	ConsultaVersaoRemota func(context.Context) (*versao.Dados, error)
+	Logger               *slog.Logger
 }
 
 // API adapta os regimes ao contrato HTTP.
@@ -209,6 +216,14 @@ func responderFalha(c echo.Context, falha erros.Falha) error {
 	})
 }
 
+type erroEstruturado interface {
+	error
+	CodigoErro() string
+	MensagemErro() string
+	DetalhesErro() []string
+	StatusHTTP() int
+}
+
 func falhaDe(err error, nome string) erros.Falha {
 	var falha erros.Falha
 	if errors.As(err, &falha) {
@@ -218,12 +233,7 @@ func falhaDe(err error, nome string) erros.Falha {
 	if errors.As(err, &pontFalha) && pontFalha != nil {
 		return *pontFalha
 	}
-	var estruturado interface {
-		StatusHTTP() int
-		CodigoErro() string
-		MensagemErro() string
-		DetalhesErro() []string
-	}
+	var estruturado erroEstruturado
 	if errors.As(err, &estruturado) {
 		status := estruturado.StatusHTTP()
 		if status == 0 {
@@ -273,6 +283,30 @@ type respostaVersao struct {
 	Ambiente          string `json:"ambiente"`
 }
 
+func (a *API) versaoCatalogo() string {
+	if strings.TrimSpace(a.op.CatalogoVersao) != "" {
+		return a.op.CatalogoVersao
+	}
+	return versao.CatalogoVersao
+}
+
+func (a *API) descricaoCatalogo() string {
+	if strings.TrimSpace(a.op.CatalogoDescricao) != "" {
+		return a.op.CatalogoDescricao
+	}
+	return "Catálogo oficial embutido"
+}
+
+func (a *API) dataCatalogo() string {
+	if texto := strings.TrimSpace(a.op.CatalogoData); texto != "" {
+		if len(texto) >= 10 && texto[4] == '-' && texto[7] == '-' {
+			return texto[:10]
+		}
+		return texto
+	}
+	return versao.DataBuild
+}
+
 func (a *API) consultarVersao(c echo.Context) error {
 	ambiente := strings.TrimSpace(os.Getenv("RTC_AMBIENTE"))
 	if ambiente == "" {
@@ -280,30 +314,30 @@ func (a *API) consultarVersao(c echo.Context) error {
 	}
 	return c.JSON(http.StatusOK, respostaVersao{
 		VersaoApp:         versao.Version,
-		VersaoDb:          versao.CatalogoVersao,
-		DescricaoVersaoDb: "Catálogo oficial embutido",
-		DataVersaoDb:      versao.DataBuild,
+		VersaoDb:          a.versaoCatalogo(),
+		DescricaoVersaoDb: a.descricaoCatalogo(),
+		DataVersaoDb:      a.dataCatalogo(),
 		ArquivoDb:         "calculadora-pro.db",
 		Ambiente:          ambiente,
 	})
 }
 
-type respostaVersaoStatus struct {
-	AplicacaoAtualizada   bool    `json:"aplicacaoAtualizada"`
-	DBAtualizada          bool    `json:"dbAtualizada"`
-	DataDBAtualizada      bool    `json:"dataDbAtualizada"`
-	VersaoAplicacaoLocal  string  `json:"versaoAplicacaoLocal"`
-	VersaoAplicacaoRemota *string `json:"versaoAplicacaoRemota,omitempty"`
-	VersaoDBLocal         string  `json:"versaoDbLocal"`
-	VersaoDBRemota        *string `json:"versaoDbRemota,omitempty"`
-	DataDBLocal           string  `json:"dataDbLocal"`
-	DataDBRemota          *string `json:"dataDbRemota,omitempty"`
-}
-
 func (a *API) consultarVersaoStatus(c echo.Context) error {
-	return c.JSON(http.StatusOK, respostaVersaoStatus{
-		VersaoAplicacaoLocal: versao.Version,
-		VersaoDBLocal:        versao.CatalogoVersao,
-		DataDBLocal:          versao.DataBuild,
-	})
+	local := versao.Dados{
+		VersaoApp:    versao.Version,
+		VersaoDB:     a.versaoCatalogo(),
+		DataVersaoDB: a.dataCatalogo(),
+	}
+	var remota *versao.Dados
+	if a.op.ConsultaVersaoRemota != nil {
+		dados, err := a.op.ConsultaVersaoRemota(c.Request().Context())
+		if err != nil {
+			if a.op.Logger != nil {
+				a.op.Logger.Warn("versao_remota_indisponivel", slog.String("erro", err.Error()))
+			}
+		} else {
+			remota = dados
+		}
+	}
+	return c.JSON(http.StatusOK, versao.MontarStatusOffline(local, remota))
 }
