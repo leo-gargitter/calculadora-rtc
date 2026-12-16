@@ -139,7 +139,7 @@ func escreverResultado(c echo.Context, resultado regime.Resultado) error {
 	}
 	tipo := resultado.ContentType
 	if tipo == "" {
-		tipo = echo.MIMEApplicationJSONCharsetUTF8
+		tipo = echo.MIMEApplicationJSON
 	}
 	return c.Blob(status, tipo, resultado.Corpo)
 }
