@@ -192,12 +192,12 @@ func TestBaseUnificadaNfseCenarios(t *testing.T) {
 		{
 			"locacao_optante_erro",
 			`{"anoFatoGerador":2026,"opSimpNac":"3","situacao":"locacao9903","regApIBSCBSSN":"1","locacao":{"somaAjustesLocImoveis":"5.00","pCopropriedade":"10.00","vTotOper":"1000.00","vDescIncondTot":"5.00"},"vPIS":"5.00","vCOFINS":"5.00"}`,
-			`{"baseRG":89.00,"baseSN":99.50,"avisos":[],"erros":[{"codigo":"EXXX-LOC-SN","mensagem":"Locação de imóveis incompatível com optante do Simples Nacional"}]}`,
+			`{"baseRG":89.00,"baseSN":99.50,"avisos":[],"erros":[{"codigo":"REG-040","mensagem":"Locação de imóveis incompatível com optante do Simples Nacional"}]}`,
 		},
 		{
 			"base_negativa",
 			`{"anoFatoGerador":2026,"opSimpNac":"1","situacao":"comum","documentos":[{"tpAjusteBC":"101","vAjusteAplic":"0"}],"vServ":"0","vDescIncond":"1.313"}`,
-			`{"baseRG":-1.31,"baseSN":null,"avisos":[],"erros":[{"codigo":"BASE-NEGATIVA","mensagem":"Base de cálculo RG negativa: -1.31"}]}`,
+			`{"baseRG":-1.31,"baseSN":null,"avisos":[],"erros":[{"codigo":"REG-041","mensagem":"Base de cálculo RG negativa: -1.31"}]}`,
 		},
 		{
 			"mei_retorno_antecipado",
@@ -205,9 +205,9 @@ func TestBaseUnificadaNfseCenarios(t *testing.T) {
 			`{"baseRG":null,"baseSN":null,"avisos":["E1302: Operação MEI: bases de cálculo não aplicáveis"],"erros":[]}`,
 		},
 		{
-			"mei_com_reg_ap_proibido",
+			"mei_com_reg_ap_ignorado",
 			`{"anoFatoGerador":2026,"opSimpNac":"2","situacao":"comum","regApIBSCBSSN":"1","vServ":"1000"}`,
-			`{"baseRG":null,"baseSN":null,"avisos":["E1302: Operação MEI: bases de cálculo não aplicáveis"],"erros":[{"codigo":"EXXX-REGAP","mensagem":"Campo regApIBSCBSSN proibido para não optante do Simples Nacional"}]}`,
+			`{"baseRG":null,"baseSN":null,"avisos":["E1302: Operação MEI: bases de cálculo não aplicáveis"],"erros":[]}`,
 		},
 		{
 			"comum_optante_regAp1",
@@ -222,7 +222,7 @@ func TestBaseUnificadaNfseCenarios(t *testing.T) {
 		{
 			"tipo199_sem_descricao",
 			`{"anoFatoGerador":2026,"opSimpNac":"3","situacao":"comum","regApIBSCBSSN":"1","documentos":[{"tpAjusteBC":"199","vAjusteAplic":"10"}],"vServ":"100"}`,
-			`{"baseRG":100.00,"baseSN":100.00,"avisos":[],"erros":[{"codigo":"LEIAUTE-XTP","mensagem":"Campo xTpAjusteBC obrigatório para tipo de ajuste 199"}]}`,
+			`{"baseRG":100.00,"baseSN":100.00,"avisos":[],"erros":[{"codigo":"REG-042","mensagem":"Campo xTpAjusteBC obrigatório para tipo de ajuste 199"}]}`,
 		},
 		{
 			"ano_2027_sem_pis_cofins",

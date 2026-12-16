@@ -669,7 +669,7 @@ func (o opcaoSimples) isOptante() bool            { return o == opOptante || o =
 func (o opcaoSimples) isMEI() bool                { return o == opMEI }
 func (o opcaoSimples) isPendente() bool           { return o == opPendente }
 func (o opcaoSimples) exigeRegimeApuracao() bool  { return o.isOptante() }
-func (o opcaoSimples) proibeRegimeApuracao() bool { return o == opNaoOptante || o == opMEI }
+func (o opcaoSimples) proibeRegimeApuracao() bool { return o == opNaoOptante }
 func (o opcaoSimples) vedaLocacao() bool          { return o == opMEI || o == opOptante }
 func (o opcaoSimples) baseSNInaplicavel() bool    { return o == opNaoOptante || o == opMEI }
 
@@ -843,13 +843,13 @@ func (s *Servico) processarBaseUnificadaNfse(corpo []byte) (regime.Resultado, er
 	erros := make([]erroBaseCalculoNfse, 0)
 
 	if opSN.exigeRegimeApuracao() && regAp == nil {
-		erros = append(erros, erroBaseCalculoNfse{"EXXX-REGAP", "Campo regApIBSCBSSN obrigatório para optante do Simples Nacional"})
+		erros = append(erros, erroBaseCalculoNfse{"REG-039", "Campo regApIBSCBSSN obrigatório para optante do Simples Nacional"})
 	}
 	if opSN.proibeRegimeApuracao() && regAp != nil {
-		erros = append(erros, erroBaseCalculoNfse{"EXXX-REGAP", "Campo regApIBSCBSSN proibido para não optante do Simples Nacional"})
+		erros = append(erros, erroBaseCalculoNfse{"REG-039", "Campo regApIBSCBSSN proibido para não optante do Simples Nacional"})
 	}
 	if opSN.vedaLocacao() && situacao == situacaoLocacao {
-		erros = append(erros, erroBaseCalculoNfse{"EXXX-LOC-SN", "Locação de imóveis incompatível com optante do Simples Nacional"})
+		erros = append(erros, erroBaseCalculoNfse{"REG-040", "Locação de imóveis incompatível com optante do Simples Nacional"})
 	}
 
 	documentosValidos := make([]documentoAjusteNfseInput, 0, len(entrada.Documentos))
@@ -859,7 +859,7 @@ func (s *Servico) processarBaseUnificadaNfse(corpo []byte) (regime.Resultado, er
 			continue
 		}
 		if tipoAjusteRequerDescricao(doc.TpAjusteBC) && strings.TrimSpace(doc.XTpAjusteBC) == "" {
-			erros = append(erros, erroBaseCalculoNfse{"LEIAUTE-XTP", "Campo xTpAjusteBC obrigatório para tipo de ajuste 199"})
+			erros = append(erros, erroBaseCalculoNfse{"REG-042", "Campo xTpAjusteBC obrigatório para tipo de ajuste 199"})
 			continue
 		}
 		documentosValidos = append(documentosValidos, doc)
@@ -868,7 +868,7 @@ func (s *Servico) processarBaseUnificadaNfse(corpo []byte) (regime.Resultado, er
 	if opSN.isMEI() {
 		avisos = append(avisos, "E1302: Operação MEI: bases de cálculo não aplicáveis")
 		if len(entrada.Documentos) > 0 {
-			erros = append(erros, erroBaseCalculoNfse{"E0436", "Documentos de ajuste não são permitidos para MEI"})
+			erros = append(erros, erroBaseCalculoNfse{"REG-043", "Documentos de ajuste não são permitidos para MEI"})
 		}
 		saida := baseCalculoUnificadaNfseSaida{BaseRG: nil, BaseSN: nil, Avisos: avisos, Erros: erros}
 		return resultadoJSON(http.StatusOK, saida)
@@ -890,7 +890,7 @@ func (s *Servico) processarBaseUnificadaNfse(corpo []byte) (regime.Resultado, er
 	}
 	if vCalcAjuste.Sinal() > 0 && vCalcAjuste.Cmp(vServ) >= 0 {
 		erros = append(erros, erroBaseCalculoNfse{
-			"E1534",
+			"REG-044",
 			fmt.Sprintf("Soma dos ajustes (%s) excede ou iguala o valor do serviço (%s)",
 				vCalcAjuste.Arredondar(2).String(), vServ.Arredondar(2).String()),
 		})
@@ -963,13 +963,13 @@ func (s *Servico) processarBaseUnificadaNfse(corpo []byte) (regime.Resultado, er
 	}
 	if baseRGFinal.Sinal() < 0 {
 		erros = append(erros, erroBaseCalculoNfse{
-			"BASE-NEGATIVA",
+			"REG-041",
 			fmt.Sprintf("Base de cálculo RG negativa: %s", baseRGFinal.String()),
 		})
 	}
 	if baseSNFinal != nil && baseSNFinal.Sinal() < 0 {
 		erros = append(erros, erroBaseCalculoNfse{
-			"BASE-NEGATIVA",
+			"REG-041",
 			fmt.Sprintf("Base de cálculo SN negativa: %s", baseSNFinal.String()),
 		})
 	}

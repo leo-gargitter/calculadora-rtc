@@ -35,7 +35,7 @@ func TestCatalogoEstavel(t *testing.T) {
 		}
 	}
 	for _, codigo := range []string{
-		"REG-001", "REG-020", "REG-038", "REG-090", "REG-099",
+		"REG-001", "REG-020", "REG-038", "REG-039", "REG-040", "REG-041", "REG-042", "REG-043", "REG-044", "REG-090", "REG-099",
 		"SIMPLES-001", "SIMPLES-051", "SIMPLES-090", "SIMPLES-099", "SIMPLES-999",
 	} {
 		if !visto[codigo] {
