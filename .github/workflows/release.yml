@@ -23,6 +23,16 @@ jobs:
           go-version: '1.26.x'
           cache: true
 
+      - name: Validar GoReleaser
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          distribution: goreleaser
+          version: '~> v2'
+          args: check
+
+      - name: Testes
+        run: go test -race -count=1 ./...
+
       - name: GoReleaser
         uses: goreleaser/goreleaser-action@v6
         with:

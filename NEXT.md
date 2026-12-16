@@ -13,5 +13,5 @@ O loop contínuo pega o primeiro `[ ]` e enfileira no devloop; o marco só fecha
 - [x] M8 — internal/regular: base de cálculo, ajustes, reduções e créditos; diferencial
 - [x] M9 — internal/regular: NFS-e e XML (NF-e, NFC-e, CT-e, BP-e, NF3e), pedágio e dados abertos; cada endpoint na matriz quando verde
 - [x] M10 — harness diferencial completo (corpus curado + gerado, job noturno) e sombra no calculadora-rtc-mcp (Go x Java em paralelo, métrica divergencia_go_java_total)
-- [ ] M11 — vigia do upstream (repos Java + PDFs das NTs → issue), benchmarks/SLO por endpoint no CI, release v0.1.0 com os três binários e README final
+- [x] M11 — vigia do upstream (repos Java + PDFs das NTs → issue), benchmarks/SLO por endpoint no CI, release v0.1.0 com os três binários e README final
 - [ ] DONE — matriz 100% verde + 7 dias de sombra sem divergência + -race/staticcheck limpos

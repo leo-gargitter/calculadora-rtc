@@ -7,7 +7,7 @@ vars:
     sh: git rev-parse --short HEAD 2>/dev/null || echo unknown
   DATA_BUILD:
     sh: date -u +%Y-%m-%dT%H:%M:%SZ
-  CATALOGO_VERSAO: '{{.CATALOGO_VERSAO | default "nao-embutido"}}'
+  CATALOGO_VERSAO: '{{.CATALOGO_VERSAO | default "V0074"}}'
   LDFLAGS: >-
     -s -w
     -X {{.MODULE}}/internal/plataforma/versao.Version={{.VERSION}}
@@ -41,6 +41,16 @@ tasks:
     cmds:
       - go test -race -count=1 ./...
 
+  slo:
+    desc: Valida a cobertura do catálogo de SLO por endpoint
+    cmds:
+      - go test -count=1 -run TestSLO ./internal/api ./internal/plataforma/servidor
+
+  bench:
+    desc: Executa os benchmarks por endpoint (mesmos casos do CI)
+    cmds:
+      - go test -run '^$' -bench Benchmark -benchmem -benchtime=50x ./internal/api ./internal/plataforma/servidor
+
   diferencial:
     desc: Executa o harness diferencial Go x Java (curado + gerado) e grava o relatório
     cmds:
@@ -54,6 +64,11 @@ tasks:
       - go build -trimpath -ldflags "{{.LDFLAGS}}" -o bin/rtc-simples ./cmd/rtc-simples
       - go build -trimpath -ldflags "{{.LDFLAGS}}" -o bin/rtc ./cmd/rtc
 
+  release:check:
+    desc: Valida a configuração do GoReleaser
+    cmds:
+      - goreleaser check
+
   ci:
     desc: Esteira local equivalente ao CI
     deps:
@@ -61,4 +76,6 @@ tasks:
       - vet
       - staticcheck
       - test
+      - slo
+      - bench
       - build
