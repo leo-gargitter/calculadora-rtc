@@ -96,24 +96,40 @@ func Cabecalhos(versaoServico, versaoCatalogo string) echo.MiddlewareFunc {
 	}
 }
 
+// statusDaResposta extrai o status final considerando erros estruturados e do Echo.
+func statusDaResposta(c echo.Context, err error) int {
+	status := c.Response().Status
+	if status == 0 {
+		status = http.StatusOK
+	}
+	if err == nil {
+		return status
+	}
+	var estruturado interface{ StatusHTTP() int }
+	if errors.As(err, &estruturado) {
+		codigo := estruturado.StatusHTTP()
+		if codigo >= 400 && codigo <= 599 {
+			return codigo
+		}
+		return http.StatusInternalServerError
+	}
+	var httpErr *echo.HTTPError
+	if errors.As(err, &httpErr) && httpErr.Code >= 400 && httpErr.Code <= 599 {
+		return httpErr.Code
+	}
+	if status < 400 {
+		return http.StatusInternalServerError
+	}
+	return status
+}
+
 // Log registra uma única linha estruturada por requisição, sem corpo nem query string.
 func Log(logger *slog.Logger) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
 			inicio := time.Now()
 			err := next(c)
-			status := c.Response().Status
-			if status == 0 {
-				status = http.StatusOK
-			}
-			if err != nil {
-				var httpErr *echo.HTTPError
-				if errors.As(err, &httpErr) && httpErr.Code >= 400 {
-					status = httpErr.Code
-				} else if status < 400 {
-					status = http.StatusInternalServerError
-				}
-			}
+			status := statusDaResposta(c, err)
 			duracao := time.Since(inicio)
 			logger.Info("requisicao",
 				slog.String("method", c.Request().Method),
@@ -133,18 +149,7 @@ func Metricas(m *metricaspkg.Metricas) echo.MiddlewareFunc {
 		return func(c echo.Context) error {
 			inicio := time.Now()
 			err := next(c)
-			status := c.Response().Status
-			if status == 0 {
-				status = http.StatusOK
-			}
-			if err != nil {
-				var httpErr *echo.HTTPError
-				if errors.As(err, &httpErr) && httpErr.Code >= 400 {
-					status = httpErr.Code
-				} else if status < 400 {
-					status = http.StatusInternalServerError
-				}
-			}
+			status := statusDaResposta(c, err)
 			if m != nil {
 				m.ObservarHTTP(RotaNormalizada(c), c.Request().Method, status, time.Since(inicio))
 			}
@@ -225,10 +230,7 @@ func Tracing(tp trace.TracerProvider, servico string) echo.MiddlewareFunc {
 			c.SetRequest(c.Request().WithContext(ctx))
 			err := next(c)
 
-			status := c.Response().Status
-			if status == 0 {
-				status = http.StatusOK
-			}
+			status := statusDaResposta(c, err)
 			span.SetAttributes(
 				attribute.Int("http.response.status_code", status),
 				attribute.String("request_id", IDRequisicao(c)),
