@@ -111,6 +111,11 @@ func TestAberturaSomenteLeitura(t *testing.T) {
 	if _, err := cat.db.ExecContext(ctx, `DELETE FROM UF WHERE UF_CD = 35`); err == nil {
 		t.Fatal("esperava erro ao apagar registro em banco somente leitura")
 	}
+
+	dsn := dsnLeituraImutavel(cat.Caminho())
+	if want := "file:" + filepath.ToSlash(cat.Caminho()) + "?mode=ro&immutable=1"; dsn != want {
+		t.Fatalf("DSN = %q, esperado %q", dsn, want)
+	}
 }
 
 func copiarBancoEmbutido(t *testing.T) string {

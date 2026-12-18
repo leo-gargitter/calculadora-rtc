@@ -210,8 +210,12 @@ func extrairEmbutido(dir string) (string, error) {
 	return destino, nil
 }
 
+func dsnLeituraImutavel(abs string) string {
+	return "file:" + filepath.ToSlash(abs) + "?mode=ro&immutable=1"
+}
+
 func abrirCaminho(ctx context.Context, abs, origem, hash string) (*Catalogo, error) {
-	dsn := "file:" + filepath.ToSlash(abs) + "?mode=ro&immutable=1"
+	dsn := dsnLeituraImutavel(abs)
 	conn, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, fmt.Errorf("%w: falha ao abrir SQLite de %q: %v", ErrBaseIndisponivel, abs, err)
