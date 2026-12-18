@@ -387,11 +387,11 @@ func objetoComErro(s *Servico, index, numero int, e *Erro) ObjetoObservabilidade
 }
 
 func resultadoJSON(status int, corpo any) (regime.Resultado, error) {
-	dados, err := json.Marshal(corpo)
+	resultado, err := regime.ResultadoJSON(status, corpo)
 	if err != nil {
 		return regime.Resultado{}, erroInterno("falha ao serializar resposta")
 	}
-	return regime.Resultado{Status: status, Corpo: dados, TipoConteudo: "application/json"}, nil
+	return resultado, nil
 }
 
 func (s *Servico) operacaoSaida(ctx context.Context, op *OperacaoEntrada, ctxOp *contextoOperacao) *OperacaoConsumoSaida {

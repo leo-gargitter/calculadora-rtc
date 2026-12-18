@@ -1,10 +1,6 @@
 package simples
 
-import (
-	"encoding/json"
-
-	"github.com/leo-gargitter/calculadora-rtc/internal/regime"
-)
+import "encoding/json"
 
 // OperacaoEntrada é o contrato comum das duas rotas de cálculo do Simples
 // Nacional (clássico e não assistido). Campos do vocabulário NFS-e e CRT
@@ -173,8 +169,4 @@ type TotalOut struct {
 	VCBSSNtotPendSusp *string `json:"vCBSSNtotPendSusp,omitempty"`
 	TotalIs           *string `json:"totalIs,omitempty"`
 	TotalTributos     *string `json:"totalTributos,omitempty"`
-}
-
-func resultadoJSON(status int, corpo any) (regime.Resultado, error) {
-	return regime.ResultadoJSON(status, corpo)
 }

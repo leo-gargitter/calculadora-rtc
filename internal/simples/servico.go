@@ -68,7 +68,7 @@ func (s *Servico) processar(ctx context.Context, corpo []byte, classico bool) (r
 	if err != nil {
 		return regime.Resultado{}, err
 	}
-	return resultadoJSON(http.StatusOK, saida)
+	return regime.ResultadoJSON(http.StatusOK, saida)
 }
 
 type coletorItem struct {
