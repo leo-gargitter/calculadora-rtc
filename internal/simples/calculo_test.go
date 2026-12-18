@@ -259,3 +259,12 @@ func TestFormatacaoEMascara(t *testing.T) {
 		t.Fatalf("percentual BR=%q", got)
 	}
 }
+
+func TestDecimalZeroEscalas(t *testing.T) {
+	if got := decimalZero(2); got.Escala() != 2 || got.String() != "0.00" {
+		t.Fatalf("decimalZero(2) = %s (escala %d)", got.String(), got.Escala())
+	}
+	if got := decimalZero(-1); got.Sinal() != 0 || got.Escala() != 0 {
+		t.Fatalf("decimalZero(-1) = %s (escala %d), quer zero", got.String(), got.Escala())
+	}
+}

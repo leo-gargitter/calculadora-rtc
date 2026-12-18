@@ -9,9 +9,12 @@ import (
 )
 
 func decimalZero(escala int) tributo.Decimal {
+	if escala < 0 {
+		return tributo.Inteiro(0)
+	}
 	d, err := tributo.Zero(escala)
 	if err != nil {
-		panic(err)
+		return tributo.Inteiro(0)
 	}
 	return d
 }
@@ -21,51 +24,15 @@ func decimalDeTexto(texto string) (tributo.Decimal, error) {
 }
 
 func formatarMoeda(d tributo.Decimal) string {
-	return d.ArredondarValorFiscal().String()
+	return d.FormatarMoeda()
 }
 
 func formatarMoedaBR(d tributo.Decimal) string {
-	texto := d.ArredondarValorFiscal().String()
-	partes := strings.SplitN(texto, ".", 2)
-	inteiro := partes[0]
-	negativo := strings.HasPrefix(inteiro, "-")
-	if negativo {
-		inteiro = inteiro[1:]
-	}
-	var grupos []string
-	for len(inteiro) > 3 {
-		grupos = append([]string{inteiro[len(inteiro)-3:]}, grupos...)
-		inteiro = inteiro[:len(inteiro)-3]
-	}
-	grupos = append([]string{inteiro}, grupos...)
-	resultado := strings.Join(grupos, ".")
-	if negativo {
-		resultado = "-" + resultado
-	}
-	if len(partes) == 2 {
-		resultado += "," + partes[1]
-	}
-	return resultado
+	return d.FormatarMoedaBR()
 }
 
-// formatarPercentualBR reproduz o DecimalFormat "#,##0.00##" (pt-BR) usado na
-// memória de cálculo: 2 a 4 casas decimais, HALF_EVEN.
 func formatarPercentualBR(d tributo.Decimal) string {
-	arredondado := d.Arredondar(4)
-	texto := arredondado.String()
-	partes := strings.SplitN(texto, ".", 2)
-	inteiro := partes[0]
-	fracao := ""
-	if len(partes) == 2 {
-		fracao = partes[1]
-	}
-	for len(fracao) > 2 && strings.HasSuffix(fracao, "0") {
-		fracao = fracao[:len(fracao)-1]
-	}
-	for len(fracao) < 2 {
-		fracao += "0"
-	}
-	return inteiro + "," + fracao
+	return d.FormatarPercentualBR()
 }
 
 func formatarAliquota(d tributo.Decimal) string {
@@ -101,10 +68,7 @@ type valorTributo struct {
 }
 
 func defaultZero(v *tributo.Decimal) tributo.Decimal {
-	if v == nil {
-		return decimalZero(0)
-	}
-	return *v
+	return tributo.ValorOuZero(v)
 }
 
 func aplicarDeslocamentoCbsIbs(a parAliquotas, tpEnteGov *int, fator *tributo.Decimal) parAliquotas {
@@ -127,11 +91,7 @@ func aplicarDeslocamentoCbsIbs(a parAliquotas, tpEnteGov *int, fator *tributo.De
 }
 
 func decimalDeInteiro(v int64) tributo.Decimal {
-	d, err := tributo.DeInteiro(v, 0)
-	if err != nil {
-		panic(err)
-	}
-	return d
+	return tributo.Inteiro(v)
 }
 
 func ptrDecimal(d tributo.Decimal) *tributo.Decimal {
@@ -271,10 +231,7 @@ func calcularItem(insumo insumoCalculo) resultadoCalculo {
 }
 
 func decimalZeroSeNil(v *tributo.Decimal) tributo.Decimal {
-	if v == nil {
-		return decimalZero(0)
-	}
-	return *v
+	return tributo.ValorOuZero(v)
 }
 
 func ptrString(s string) *string { return &s }
