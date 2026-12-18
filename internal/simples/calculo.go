@@ -255,24 +255,7 @@ func totalizar(objetos []ObjetoOut) *TotalOut {
 	}
 
 	somarPresentes := func(valor func(*TributosOut) *string) *string {
-		total := decimalZero(2)
-		encontrado := false
-		for _, t := range comTrib {
-			v := valor(t)
-			if v == nil {
-				continue
-			}
-			d, err := decimalDeTexto(*v)
-			if err != nil {
-				continue
-			}
-			total = total.Somar(d)
-			encontrado = true
-		}
-		if !encontrado {
-			return nil
-		}
-		return ptrString(formatarMoeda(total))
+		return tributo.TotalizarCampo(comTrib, valor)
 	}
 
 	vRBSNtot := somarPresentes(func(t *TributosOut) *string { return ptrStringNaoNil(t.VRBSNitem) })
