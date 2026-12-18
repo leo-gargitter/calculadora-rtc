@@ -93,7 +93,7 @@ func (d Decimal) FormatarAliquota() string {
 // FormatarQuantidade apresenta quantidades inteiras sem casas e fracionárias
 // com até 4 casas.
 func (d Decimal) FormatarQuantidade() string {
-	if d.Igual(mustDecimal(DeInteiro(0, 0))) {
+	if d.Sinal() == 0 {
 		return "0"
 	}
 	arredondada := d.Arredondar(EscalaQuantidade)
@@ -162,11 +162,4 @@ func RatearValorFiscal(parcelasExatas []Decimal) ([]Decimal, error) {
 		parcelas[posicao] = parcelas[posicao].Somar(centavo).Arredondar(EscalaTC1302)
 	}
 	return parcelas, nil
-}
-
-func mustDecimal(d Decimal, err error) Decimal {
-	if err != nil {
-		panic(err)
-	}
-	return d
 }

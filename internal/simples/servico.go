@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/leo-gargitter/calculadora-rtc/internal/catalogo"
+	"github.com/leo-gargitter/calculadora-rtc/internal/plataforma/regimebase"
 	"github.com/leo-gargitter/calculadora-rtc/internal/regime"
 	"github.com/leo-gargitter/calculadora-rtc/internal/tributo"
 )
@@ -19,11 +20,11 @@ const baseURLPadrao = "http://localhost"
 
 // Servico implementa regime.Regime para o Simples Nacional.
 type Servico struct {
-	Catalogo *catalogo.Catalogo
+	regimebase.Base
 }
 
 func NovoServico(cat *catalogo.Catalogo) *Servico {
-	return &Servico{Catalogo: cat}
+	return &Servico{Base: regimebase.Novo(cat)}
 }
 
 func (s *Servico) Calcular(ctx context.Context, req regime.Requisicao) (regime.Resultado, error) {
@@ -68,7 +69,7 @@ func (s *Servico) processar(ctx context.Context, corpo []byte, classico bool) (r
 	if err != nil {
 		return regime.Resultado{}, err
 	}
-	return resultadoJSON(http.StatusOK, saida)
+	return regime.ResultadoJSON(http.StatusOK, saida)
 }
 
 type coletorItem struct {
@@ -128,8 +129,8 @@ func validarDataISO(data string) *time.Time {
 	if texto == "" {
 		return nil
 	}
-	d, err := time.Parse("2006-01-02", texto)
-	if err != nil || d.Format("2006-01-02") != texto {
+	d, err := tributo.DataISO(texto)
+	if err != nil {
 		return nil
 	}
 	return &d

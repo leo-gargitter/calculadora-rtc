@@ -60,7 +60,7 @@ func (a Aliquota) ComReducao(reducao *Reducao) Aliquota {
 	if reducao == nil {
 		return Aliquota{Percentual: base}
 	}
-	um := mustDecimal(DeInteiro(1, 0))
+	um := Inteiro(1)
 	redutor := um.Subtrair(reducao.Fracao())
 	return Aliquota{Percentual: base.Multiplicar(redutor).ArredondarAliquotaPublicada()}
 }
@@ -85,7 +85,7 @@ func NovaReducao(percentual Decimal) (Reducao, error) {
 	if percentual.Sinal() < 0 {
 		return Reducao{}, fmt.Errorf("%w: valor negativo %s", ErrReducaoInvalida, percentual.String())
 	}
-	cem := mustDecimal(DeInteiro(100, 0))
+	cem := Inteiro(100)
 	if percentual.Cmp(cem) > 0 {
 		return Reducao{}, fmt.Errorf("%w: %s fora do intervalo 0..100", ErrReducaoInvalida, percentual.String())
 	}

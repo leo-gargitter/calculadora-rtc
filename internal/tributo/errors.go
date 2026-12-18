@@ -19,4 +19,5 @@ var (
 	ErrCatalogoIndisponivel  = errors.New("tributo: catálogo indisponível")
 	ErrParcelasInvalidas     = errors.New("tributo: parcelas inválidas para rateio")
 	ErrRelogioObrigatorio    = errors.New("tributo: relógio obrigatório")
+	ErrDataInvalida          = errors.New("tributo: data inválida")
 )

@@ -87,7 +87,7 @@ func (s *Servico) listarAtividades(ctx context.Context, parametros map[string]st
 	if err != nil {
 		return regime.Resultado{}, err
 	}
-	return resultadoJSON(http.StatusOK, atividades)
+	return regime.ResultadoJSON(http.StatusOK, atividades)
 }
 
 func (s *Servico) buscarAtividade(ctx context.Context, parametros map[string]string) (regime.Resultado, error) {
@@ -98,7 +98,7 @@ func (s *Servico) buscarAtividade(ctx context.Context, parametros map[string]str
 	codigo := strings.TrimSpace(parametros["codigo"])
 	for _, atividade := range atividades {
 		if atividade.Codigo == codigo {
-			return resultadoJSON(http.StatusOK, atividade)
+			return regime.ResultadoJSON(http.StatusOK, atividade)
 		}
 	}
 	return regime.Resultado{Status: http.StatusNotFound}, nil

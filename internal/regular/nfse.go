@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"time"
 	"unicode"
 
 	"github.com/leo-gargitter/calculadora-rtc/internal/catalogo"
@@ -411,11 +410,6 @@ func digitosTamanho(texto string, tamanho int) bool {
 }
 
 func validarDataISO(data string) error {
-	if len(data) != 10 {
-		return fmt.Errorf("data inválida")
-	}
-	if _, err := time.Parse("2006-01-02", data); err != nil {
-		return err
-	}
-	return nil
+	_, err := tributo.DataISO(data)
+	return err
 }

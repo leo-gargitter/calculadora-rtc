@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/leo-gargitter/calculadora-rtc/internal/catalogo"
+	"github.com/leo-gargitter/calculadora-rtc/internal/plataforma/regimebase"
 	"github.com/leo-gargitter/calculadora-rtc/internal/regime"
 	"github.com/leo-gargitter/calculadora-rtc/internal/tributo"
 )
@@ -20,13 +21,13 @@ const baseURLPadrao = "http://localhost"
 
 // Servico implementa regime.Regime para o regime regular.
 type Servico struct {
-	Catalogo *catalogo.Catalogo
-	BaseURL  string
-	Relogio  func() time.Time
+	regimebase.Base
+	BaseURL string
+	Relogio func() time.Time
 }
 
 func NovoServico(cat *catalogo.Catalogo) *Servico {
-	return &Servico{Catalogo: cat, BaseURL: baseURLPadrao, Relogio: time.Now}
+	return &Servico{Base: regimebase.Novo(cat), BaseURL: baseURLPadrao, Relogio: time.Now}
 }
 
 func (s *Servico) Calcular(ctx context.Context, req regime.Requisicao) (regime.Resultado, error) {
@@ -387,11 +388,11 @@ func objetoComErro(s *Servico, index, numero int, e *Erro) ObjetoObservabilidade
 }
 
 func resultadoJSON(status int, corpo any) (regime.Resultado, error) {
-	dados, err := json.Marshal(corpo)
+	resultado, err := regime.ResultadoJSON(status, corpo)
 	if err != nil {
 		return regime.Resultado{}, erroInterno("falha ao serializar resposta")
 	}
-	return regime.Resultado{Status: status, Corpo: dados, TipoConteudo: "application/json"}, nil
+	return resultado, nil
 }
 
 func (s *Servico) operacaoSaida(ctx context.Context, op *OperacaoEntrada, ctxOp *contextoOperacao) *OperacaoConsumoSaida {

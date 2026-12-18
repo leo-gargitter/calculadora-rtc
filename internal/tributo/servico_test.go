@@ -403,7 +403,7 @@ func TestPropriedadesReducaoEFormatacao(t *testing.T) {
 		if efetiva.Percentual.Sinal() < 0 || efetiva.Percentual.Cmp(publicada) > 0 {
 			t.Fatalf("alíquota efetiva %s fora do intervalo [0, %s]", efetiva.Percentual.String(), publicada.String())
 		}
-		um := mustDecimal(DeInteiro(1, 0))
+		um := Inteiro(1)
 		esperado := publicada.Multiplicar(um.Subtrair(reducao.Fracao())).ArredondarAliquotaPublicada()
 		if !efetiva.Percentual.Igual(esperado) {
 			t.Fatalf("alíquota efetiva %s, esperado %s", efetiva.Percentual.String(), esperado.String())

@@ -1166,43 +1166,40 @@ func totalizar(objetos []ObjetoRegularSaida) *ValoresTotaisSaida {
 	if len(objetos) == 0 {
 		return nil
 	}
-	var totalIS *tributo.Decimal
-	vBC := decZero()
-	var gIBSUF, gIBSMun, gCBS *tributo.Decimal
-	vIBS := decZero()
-	vDifIBSUF := decZero()
-	vDifIBSMun := decZero()
-	vDifCBS := decZero()
-	vCredPresIBS := decZero()
-	vCredPresCondSusIBS := decZero()
-	vCredPresCBS := decZero()
-	vCredPresCondSusCBS := decZero()
+	var (
+		totalIS             tributo.Soma
+		vBC                 tributo.Soma
+		gIBSUF              tributo.Soma
+		gIBSMun             tributo.Soma
+		gCBS                tributo.Soma
+		vIBS                tributo.Soma
+		vDifIBSUF           tributo.Soma
+		vDifIBSMun          tributo.Soma
+		vDifCBS             tributo.Soma
+		vCredPresIBS        tributo.Soma
+		vCredPresCondSusIBS tributo.Soma
+		vCredPresCBS        tributo.Soma
+		vCredPresCondSusCBS tributo.Soma
+	)
 
 	for _, obj := range objetos {
 		if obj.TribCalc == nil {
 			continue
 		}
 		if obj.TribCalc.IS != nil {
-			val := parseSaidaDecimal(obj.TribCalc.IS.VIS)
-			if totalIS == nil {
-				t := val
-				totalIS = &t
-			} else {
-				soma := totalIS.Somar(val)
-				totalIS = &soma
-			}
+			totalIS.AdicionarOuZero(obj.TribCalc.IS.VIS)
 		}
 		if obj.TribCalc.IBSCBS == nil {
 			continue
 		}
 		if cred := obj.TribCalc.IBSCBS.GCredPresOper; cred != nil {
 			if cred.GIBSCredPres != nil {
-				vCredPresIBS = vCredPresIBS.Somar(parseSaidaDecimal(cred.GIBSCredPres.VCredPres))
-				vCredPresCondSusIBS = vCredPresCondSusIBS.Somar(parseSaidaDecimal(cred.GIBSCredPres.VCredPresCondSus))
+				vCredPresIBS.Adicionar(cred.GIBSCredPres.VCredPres)
+				vCredPresCondSusIBS.Adicionar(cred.GIBSCredPres.VCredPresCondSus)
 			}
 			if cred.GCBSCredPres != nil {
-				vCredPresCBS = vCredPresCBS.Somar(parseSaidaDecimal(cred.GCBSCredPres.VCredPres))
-				vCredPresCondSusCBS = vCredPresCondSusCBS.Somar(parseSaidaDecimal(cred.GCBSCredPres.VCredPresCondSus))
+				vCredPresCBS.Adicionar(cred.GCBSCredPres.VCredPres)
+				vCredPresCondSusCBS.Adicionar(cred.GCBSCredPres.VCredPresCondSus)
 			}
 		}
 		g := obj.TribCalc.IBSCBS.GIBSCBS
@@ -1210,67 +1207,43 @@ func totalizar(objetos []ObjetoRegularSaida) *ValoresTotaisSaida {
 			continue
 		}
 		if g.VBC != nil {
-			vBC = vBC.Somar(parseSaidaDecimal(g.VBC))
+			vBC.Adicionar(g.VBC)
 		}
 		if g.GIBSUF != nil {
-			if gIBSUF == nil {
-				z := decZero()
-				gIBSUF = &z
-			}
-			*gIBSUF = gIBSUF.Somar(parseSaidaDecimal(&g.GIBSUF.VIBSUF))
+			gIBSUF.Adicionar(&g.GIBSUF.VIBSUF)
 			if g.GIBSUF.GDif != nil {
-				vDifIBSUF = vDifIBSUF.Somar(parseSaidaDecimal(g.GIBSUF.GDif.VDif))
+				vDifIBSUF.Adicionar(g.GIBSUF.GDif.VDif)
 			}
 		}
 		if g.GIBSMun != nil {
-			if gIBSMun == nil {
-				z := decZero()
-				gIBSMun = &z
-			}
-			*gIBSMun = gIBSMun.Somar(parseSaidaDecimal(&g.GIBSMun.VIBSMun))
+			gIBSMun.Adicionar(&g.GIBSMun.VIBSMun)
 			if g.GIBSMun.GDif != nil {
-				vDifIBSMun = vDifIBSMun.Somar(parseSaidaDecimal(g.GIBSMun.GDif.VDif))
+				vDifIBSMun.Adicionar(g.GIBSMun.GDif.VDif)
 			}
 		}
 		if g.VIBS != nil {
-			vIBS = vIBS.Somar(parseSaidaDecimal(g.VIBS))
+			vIBS.Adicionar(g.VIBS)
 		}
 		if g.GCBS != nil {
-			if gCBS == nil {
-				z := decZero()
-				gCBS = &z
-			}
-			*gCBS = gCBS.Somar(parseSaidaDecimal(&g.GCBS.VCBS))
+			gCBS.Adicionar(&g.GCBS.VCBS)
 			if g.GCBS.GDif != nil {
-				vDifCBS = vDifCBS.Somar(parseSaidaDecimal(g.GCBS.GDif.VDif))
+				vDifCBS.Adicionar(g.GCBS.GDif.VDif)
 			}
 		}
 	}
-	if gIBSUF == nil {
-		z := decZero()
-		gIBSUF = &z
-	}
-	if gIBSMun == nil {
-		z := decZero()
-		gIBSMun = &z
-	}
-	if gCBS == nil {
-		z := decZero()
-		gCBS = &z
-	}
 	ibsTotal := &IBSTotalSaida{
-		GIBSUF:           &IBSUFTotalSaida{VDif: fmtMoeda(vDifIBSUF), VDevTrib: "0.00", VIBSUF: fmtMoeda(*gIBSUF)},
-		GIBSMun:          &IBSMunTotalSaida{VDif: fmtMoeda(vDifIBSMun), VDevTrib: "0.00", VIBSMun: fmtMoeda(*gIBSMun)},
-		VIBS:             fmtMoeda(vIBS),
-		VCredPres:        fmtMoeda(vCredPresIBS),
-		VCredPresCondSus: fmtMoeda(vCredPresCondSusIBS),
+		GIBSUF:           &IBSUFTotalSaida{VDif: vDifIBSUF.TextoOuZero(), VDevTrib: "0.00", VIBSUF: gIBSUF.TextoOuZero()},
+		GIBSMun:          &IBSMunTotalSaida{VDif: vDifIBSMun.TextoOuZero(), VDevTrib: "0.00", VIBSMun: gIBSMun.TextoOuZero()},
+		VIBS:             vIBS.TextoOuZero(),
+		VCredPres:        vCredPresIBS.TextoOuZero(),
+		VCredPresCondSus: vCredPresCondSusIBS.TextoOuZero(),
 	}
 	cbsTotal := &CBSTotalSaida{
-		VDif:             fmtMoeda(vDifCBS),
+		VDif:             vDifCBS.TextoOuZero(),
 		VDevTrib:         "0.00",
-		VCBS:             fmtMoeda(*gCBS),
-		VCredPres:        fmtMoeda(vCredPresCBS),
-		VCredPresCondSus: fmtMoeda(vCredPresCondSusCBS),
+		VCBS:             gCBS.TextoOuZero(),
+		VCredPres:        vCredPresCBS.TextoOuZero(),
+		VCredPresCondSus: vCredPresCondSusCBS.TextoOuZero(),
 	}
 	monoTotal := &MonofasiaTotalSaida{
 		VIBSMono:      "0.00",
@@ -1282,25 +1255,14 @@ func totalizar(objetos []ObjetoRegularSaida) *ValoresTotaisSaida {
 	}
 	totais := &TributosTotaisSaida{
 		IBSCBSTot: &IBSCBSTotalSaida{
-			VBCIBSCBS: strPtr(fmtMoeda(vBC)),
+			VBCIBSCBS: strPtr(vBC.TextoOuZero()),
 			GIBS:      ibsTotal,
 			GCBS:      cbsTotal,
 			GMono:     monoTotal,
 		},
 	}
-	if totalIS != nil {
-		totais.ISTot = &ImpostoSeletivoTotalSaida{VIS: fmtMoeda(*totalIS)}
+	if textoIS := totalIS.Texto(); textoIS != nil {
+		totais.ISTot = &ImpostoSeletivoTotalSaida{VIS: *textoIS}
 	}
 	return &ValoresTotaisSaida{TribCalc: totais}
-}
-
-func parseSaidaDecimal(v *string) tributo.Decimal {
-	if v == nil {
-		return decZero()
-	}
-	d, err := decTexto(*v)
-	if err != nil {
-		return decZero()
-	}
-	return d
 }
