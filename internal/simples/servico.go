@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/leo-gargitter/calculadora-rtc/internal/catalogo"
+	"github.com/leo-gargitter/calculadora-rtc/internal/plataforma/regimebase"
 	"github.com/leo-gargitter/calculadora-rtc/internal/regime"
 	"github.com/leo-gargitter/calculadora-rtc/internal/tributo"
 )
@@ -19,11 +20,11 @@ const baseURLPadrao = "http://localhost"
 
 // Servico implementa regime.Regime para o Simples Nacional.
 type Servico struct {
-	Catalogo *catalogo.Catalogo
+	regimebase.Base
 }
 
 func NovoServico(cat *catalogo.Catalogo) *Servico {
-	return &Servico{Catalogo: cat}
+	return &Servico{Base: regimebase.Novo(cat)}
 }
 
 func (s *Servico) Calcular(ctx context.Context, req regime.Requisicao) (regime.Resultado, error) {
