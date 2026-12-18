@@ -128,8 +128,8 @@ func validarDataISO(data string) *time.Time {
 	if texto == "" {
 		return nil
 	}
-	d, err := time.Parse("2006-01-02", texto)
-	if err != nil || d.Format("2006-01-02") != texto {
+	d, err := tributo.DataISO(texto)
+	if err != nil {
 		return nil
 	}
 	return &d
